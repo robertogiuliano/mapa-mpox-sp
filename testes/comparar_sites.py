@@ -12,6 +12,7 @@ if "--local" in sys.argv: S = json.loads((R / "site/dados/status.json").read_tex
 else: S = json.load(urllib.request.urlopen(f"https://robertogiuliano.github.io/mapa-mpox-sp/dados/status.json?t={time.time()}"))
 por = lambda cs, f=lambda x: True: {l["id"]: x for x in cs if f(x) and (l := c.achar_local(re.sub(r"^Tinha n[oa] ", "", x["nome"]), L))}
 tva, obs = por(c.capturar_tva(False)), por(c.capturar_observa(False), lambda x: "São Paulo-SP" in x["texto"])
+lido = c.tentar("cópia", lambda: c.capturar_copia(False)); dig = por(lido[0]) if lido else {}
 print("mapa coletado em", S["coletado_em"], "| comparação em", datetime.now(c.FUSO).isoformat(timespec="minutes"), "| semente", sem)
 random.seed(sem); certo = total = 0
 def confere(rotulo, ok):
@@ -22,7 +23,11 @@ for l in random.sample(L, min(n, len(L))):
     print(f"\n== {l['nome']}\n  TVA:     {t[:420]}\n  OBSERVA: {o[:75]}\n  MAPA:    {json.dumps(s, ensure_ascii=False)[:700]}")
     # verificações independentes do leitor: procuram as palavras no texto bruto
     pref = None if "No site da Prefeitura" not in t else "vacina disponível" in t
-    if "via" in s.get("prefeitura", {"via": 1}): confere("cópia do painel", s.get("prefeitura", {}).get("vacina") == pref)
+    if s.get("prefeitura", {}).get("via") == "Digo Gomes":
+        a = dig.get(l["id"], {}).get("texto", "AUSENTE"); p = s["prefeitura"]
+        confere("cópia com horário", ("Indisponível" not in a) == p["vacina"] and p.get("informado_em", "")[11:16] in a and p.get("fila", "") in a.lower())
+        if pref is not None: confere("as duas cópias do painel concordam", pref == p["vacina"])
+    elif "via" in s.get("prefeitura", {"via": 1}): confere("cópia do painel", s.get("prefeitura", {}).get("vacina") == pref)
     e = s.get("relato", {}).get("estado"); corpo = t.split("No site da Prefeitura")[0]
     tem, falta = bool(re.search(r"(?<!não )(?<!Não )\b[Tt]inha\b", corpo)), bool(re.search(r"[Nn]ão tinha|Acabou|Não aplicam", corpo))
     confere(f"relatos ({e})", {None: not tem and not falta, "tinha": tem, "antigo": tem, "nao": falta, "misto": tem and falta}[e])

@@ -48,6 +48,8 @@ const Regras = (() => {
 
   function acharLocal(nome, locais) {
     const n = norm(nome) + ' ';
+    const outro = locais.find(l => l.outros_nomes?.some(o => n.includes(norm(o))));
+    if (outro) return outro;
     const tipo = /\bSAE\b/.test(n) ? 'sae' : /\b(CRIE|HOSPITAL|INSTITUTO|UNIFESP)\b/.test(n) ? 'crie' : /\bCRT\b/.test(n) ? 'crt' : null;
     return tipo && locais.find(l => l.id.startsWith(tipo) && l.chaves.some(c => n.includes(norm(c)))) || null;
   }

@@ -31,7 +31,7 @@ with sync_playwright() as p:
     g.clock.fast_forward(61000); g.click("#atualizar"); expect(g.locator("#resultado")).to_contain_text("consultado agora")
     assert not e, e; g.screenshot(path="/tmp/ok.png"); print("painel direto: ok")
     g, e = nova(b, "bloqueado"); g.clock.fast_forward(61000); g.click("#atualizar"); expect(g.locator("#resultado")).to_contain_text("usando a cópia")
-    assert "cópia do Tem vacina aí" in g.inner_text("#u-sae-lapa") and not e, e; print("painel bloqueado: usa a cópia"); print("chips:", g.inner_text("#chips").split("\n"))
+    assert "pela cópia de" in g.inner_text("#u-sae-lapa") and not e, e; print("painel bloqueado: usa a cópia"); print("chips:", g.inner_text("#chips").split("\n"))
     if len(sys.argv) > 1:
         for esquema in ("light", "dark"):
             for larg in (1280, 360):

@@ -40,3 +40,4 @@ test('5.000 casos aleatórios respeitam as regras', () => {
     A.ok(v.every(y => T - Date.parse(y.em) <= 24 * 36e5 + 1), ctx);
   }
 });
+test('nome usado pelo painel para o SAE Penha', () => A.equal(R.acharLocal('HOSPITAL DIA PENHA HATIRO SHIMOMOTO', require('../site/dados/locais.json'))?.id, 'sae-penha'));

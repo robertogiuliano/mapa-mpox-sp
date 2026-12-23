@@ -17,7 +17,7 @@ O De Olho na Fila usa a API pública `deolhonafila-api.smsprefeiturasp.com.br/ap
 e a conexão expira em servidores de fora, como os do GitHub. Por isso há dois caminhos:
 
 1. **Direto:** o navegador de quem visita o site, no Brasil, consulta a API ao abrir a página, no botão "Atualizar agora" (intervalo mínimo de 1 minuto) e a cada 5 minutos com a página visível.
-2. **Cópia:** quando a consulta direta falha, vale a cópia exibida pelo Tem vacina aí?.
+2. **Cópia:** quando a consulta direta falha, vale a cópia da [página de Digo Gomes](https://share.orca.dev/a/_CzOA4kmyM-a), que traz fila e hora informada por cada posto. O link dela vence por volta de 22/01/2027; troque `URL_COPIA` em `coletar.py`. Com a página parada há mais de 90 minutos ou fora do ar, vale a cópia do Tem vacina aí?.
 
 No Brasil, `python coletar.py` também lê o painel diretamente.
 
