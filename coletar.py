@@ -4,88 +4,22 @@
   python coletar.py                 lê e grava
   python coletar.py --diagnostico   também salva as respostas brutas em diagnostico/
 """
-import argparse, json, os, re, sys, unicodedata
+import argparse, json, os, re, sys, unicodedata, urllib.request
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
-URL = os.environ.get("PAINEL_URL", "https://deolhonafila.prefeitura.sp.gov.br/")
+URL = os.environ.get("PAINEL_URL", "https://deolhonafila-api.smsprefeiturasp.com.br/api/dados")
 URL_TVA = os.environ.get("TVA_URL", "https://temvacinaai.com.br/")
 URL_OBSERVA = os.environ.get("OBSERVA_URL", "https://observampox.netlify.app/")
 RAIZ = Path(__file__).resolve().parent
 DADOS = RAIZ / "site" / "dados"
 MPOX = re.compile(r"MPOX|MONKEYPOX|VARIOLA (SIMIA|DOS MACACOS)|JYNNEOS|MVA[- ]?BN")
-CAMPO_DISP = re.compile(r"DISPON|ESTOQUE|SITUACAO|STATUS|QUANT|QTD|SALDO|POSSUI|TEM_")
-CAMPO_NOME = re.compile(r"EQUIPAMENTO|UNIDADE|NOME|ESTABELEC|POSTO")
+FUSO = timezone(timedelta(hours=-3))
 
 
 def norm(s):
     s = unicodedata.normalize("NFD", str(s))
     return " ".join("".join(c for c in s if not unicodedata.combining(c)).upper().split())
-
-
-def sim_nao(v):
-    """Converte o valor do painel em True, False ou None (sentido desconhecido)."""
-    if isinstance(v, bool):
-        return v
-    if isinstance(v, (int, float)):
-        return v > 0
-    t = norm(v)
-    if re.fullmatch(r"\d+", t):
-        return int(t) > 0
-    if re.search(r"INDISPON|\bNAO\b|\bSEM\b|ESGOTAD|\bFALTA|AGUARDANDO", t) or t in ("N", "FALSE"):
-        return False
-    if re.search(r"DISPON|\bSIM\b|\bCOM\b|EM ESTOQUE", t) or t in ("S", "TRUE"):
-        return True
-    return None
-
-
-def mpox_em(no, chave_pai=""):
-    """Procura a vacina mpox dentro do registro. Devolve (encontrou, disponível)."""
-    if isinstance(no, dict):
-        for k, v in no.items():
-            if MPOX.search(norm(k)) and not isinstance(v, (dict, list)):
-                return True, sim_nao(v)
-        if any(isinstance(v, str) and MPOX.search(norm(v)) for v in no.values()):
-            for k, v in no.items():
-                if CAMPO_DISP.search(norm(k)) and not re.search("FILA", norm(k)) and not isinstance(v, (dict, list)):
-                    r = sim_nao(v)
-                    if r is not None:
-                        return True, r
-            return True, None
-        filhos = no.items()
-    elif isinstance(no, list):
-        if any(isinstance(v, str) and MPOX.search(norm(v)) for v in no):
-            p = norm(chave_pai)
-            return True, (False if "INDISPON" in p else True if "DISPON" in p else None)
-        filhos = ((chave_pai, v) for v in no)
-    else:
-        return False, None
-    achou = False
-    for k, v in filhos:
-        a, d = mpox_em(v, k)
-        if a and d is not None:
-            return True, d
-        achou = achou or a
-    return achou, None
-
-
-def nome_de(reg):
-    for k, v in reg.items():
-        if isinstance(v, str) and CAMPO_NOME.search(norm(k)) and re.search(r"\b(UBS|AMA|SAE|CRIE|CRT|HOSPITAL|INSTITUTO|CTA|POSTO)\b", norm(v)):
-            return v.strip()
-    return None
-
-
-def registros(no):
-    """Percorre o JSON e devolve cada objeto que representa uma unidade."""
-    if isinstance(no, dict):
-        if nome_de(no):
-            yield no
-            return
-        no = list(no.values())
-    if isinstance(no, list):
-        for v in no:
-            yield from registros(v)
 
 
 def achar_local(nome, locais):
@@ -99,66 +33,68 @@ def achar_local(nome, locais):
     return None
 
 
-def campo(reg, padrao):
-    for k, v in reg.items():
-        if re.search(padrao, norm(k)) and isinstance(v, (str, int, float)) and str(v).strip():
-            return v
+def ler_hora(t):
+    """Converte o horário do painel (ISO ou dd/mm/aaaa hh:mm) para ISO com fuso de São Paulo."""
+    t = str(t or "").strip()
+    for f in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M", "%d/%m/%Y às %H:%M"):
+        try:
+            return datetime.strptime(t[:19].strip(), f).replace(tzinfo=FUSO).isoformat(timespec="seconds")
+        except ValueError:
+            pass
     return None
 
 
-def interpretar(respostas, locais, agora):
-    unidades, extras, vistos = {}, {}, 0
-    for corpo in respostas:
-        for reg in registros(corpo):
-            vistos += 1
-            achou, disp = mpox_em(reg)
-            if not achou or disp is None:
-                continue
-            nome = nome_de(reg)
-            st = {"vacina": disp, "lido_em": agora}
-            fila = campo(reg, r"FILA")
-            if isinstance(fila, str) and not re.fullmatch(r"\d+", fila):
-                st["fila"] = re.sub(r"^fila\s+", "", fila.strip().lower())
-            local = achar_local(nome, locais)
-            if local:
-                unidades[local["id"]] = st
-            elif disp:
-                extras[norm(nome)] = {
-                    "id": "extra-" + re.sub(r"[^a-z0-9]+", "-", norm(nome).lower()),
-                    "nome": nome, "endereco": str(campo(reg, r"ENDERECO|LOGRADOURO") or nome),
-                    "regiao": str(campo(reg, r"CRS|REGIAO|COORDENADORIA") or "").title(), "status": {"prefeitura": st}}
-    return unidades, list(extras.values()), vistos
+def interpretar_painel(dados, locais, agora):
+    """Lê /api/dados. Em `vacinas`: 0 = indisponível, 1 = disponível, 2 = não ofertada na unidade."""
+    unidades, extras = {}, []
+    for u in dados:
+        v = u.get("vacinas") or "{}"
+        v = json.loads(v) if isinstance(v, str) else v
+        itens = v.values() if isinstance(v, dict) else v
+        disp = [x.get("disponibilidade") for x in itens if MPOX.search(norm(x.get("vacina", "")))]
+        disp = [d for d in disp if d in (0, 1)]
+        if not disp:
+            continue
+        st = {"vacina": 1 in disp, "lido_em": agora}
+        if ler_hora(u.get("last_info")):
+            st["informado_em"] = ler_hora(u["last_info"])
+        fila = str(u.get("indice_fila") or "")
+        if fila:
+            st["fila"] = re.sub(r"^fila\s+", "", fila.lower())
+        local = achar_local(u["unidade"], locais)
+        if local:
+            unidades[local["id"]] = st
+        elif st["vacina"]:
+            extras.append({"id": "extra-" + re.sub(r"[^a-z0-9]+", "-", norm(u["unidade"]).lower()), "nome": u["unidade"],
+                           "endereco": u.get("endereco") or u["unidade"], "bairro": (u.get("distrito") or "").title(),
+                           "regiao": (u.get("coordenadoria") or "").title(), "status": {"prefeitura": st}})
+    return unidades, extras
 
 
-def capturar(diagnostico):
-    from playwright.sync_api import sync_playwright
-    respostas, brutas = [], []
-    with sync_playwright() as p:
-        nav = p.chromium.launch(executable_path=os.environ.get("CHROMIUM") or None)
-        pag = nav.new_page(locale="pt-BR", timezone_id="America/Sao_Paulo")
+def capturar_painel():
+    """A API responde a acessos feitos do Brasil. Fora do país a conexão expira."""
+    req = urllib.request.Request(URL, headers={"Accept": "application/json", "User-Agent": "mapa-mpox-sp (github.com/robertogiuliano/mapa-mpox-sp)"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.load(r)
 
-        def ao_responder(r):
-            if "json" not in r.headers.get("content-type", "") and r.request.resource_type not in ("xhr", "fetch"):
-                return
-            try:
-                corpo = r.json()
-            except Exception:
-                brutas.append({"url": r.url, "status": r.status, "corpo": None})
-                return
-            respostas.append(corpo)
-            brutas.append({"url": r.url, "metodo": r.request.method, "status": r.status, "corpo": corpo})
 
-        pag.on("response", ao_responder)
-        pag.goto(URL, wait_until="domcontentloaded", timeout=60000)
-        pag.wait_for_timeout(12000)
-        if diagnostico:
-            pasta = RAIZ / "diagnostico"
-            pasta.mkdir(exist_ok=True)
-            (pasta / "respostas.json").write_text(json.dumps(brutas, ensure_ascii=False, indent=1), "utf-8")
-            (pasta / "pagina.html").write_text(pag.content(), "utf-8")
-            pag.screenshot(path=pasta / "tela.png", full_page=True)
-        nav.close()
-    return respostas
+HORAS = {"meio-dia": 12, "meia-noite": 0, "manhã": 9, "tarde": 15, "noite": 20}
+
+
+def sinal(texto, dia, tem=None, dia_padrao=None):
+    """Transforma 'PrEP: não tinha, hoje 9h' em {tem, em}. `preciso` indica que havia hora, e não só o período."""
+    if tem is None:
+        if not re.search(r"tinha|acabou", texto, re.I):
+            return None
+        tem = not re.search(r"não tinha|acabou", texto, re.I)
+    data = dia if re.search(r"\bhoje\b", texto) else dia - timedelta(days=1) if re.search(r"\bontem\b", texto) else dia_padrao
+    horas = re.findall(r"\b(\d{1,2})h", texto)
+    periodo = re.search("|".join(HORAS), texto)
+    if data is None or not (horas or periodo):
+        return None
+    preciso = bool(horas) or periodo[0].startswith("mei")
+    em = data.replace(hour=int(horas[-1]) % 24 if horas else HORAS[periodo[0]], minute=0, second=0)
+    return {"tem": tem, "em": min(em, dia).isoformat(timespec="seconds"), "preciso": preciso}
 
 
 GRUPOS = ("HIV", "PrEP", "Contato", "Não disseram para quem")
@@ -203,7 +139,14 @@ def interpretar_tva(cartoes, locais, agora):
             estado = "misto" if len(sinais) == 2 else {True: "tinha", False: "nao"}[sinais.pop()] if sinais else None
         if estado:
             notas = [datar(x) for x in partes if re.match(r"Contaram de |Relato\. Disseram", x)]
-            reg["relato"] = {"estado": estado, "lido_em": agora}
+            ontem_ = dia - timedelta(days=1)
+            brutas = [x for x in partes if x.startswith(GRUPOS) or re.match(r"(Não tinha|Tinha|Acabou),? (hoje|ontem)", x)]
+            sinais = [sinal(x, dia, True if estado in ("tinha", "antigo") and "tinha" not in x.lower() else None,
+                            ontem_ if estado == "antigo" else None) for x in brutas]
+            sinais = [x for x in sinais if x]
+            precisos = [x for x in sinais if x["preciso"]] or sinais
+            sinais = [{"tem": x["tem"], "em": x["em"]} for x in precisos]
+            reg["relato"] = {"estado": estado, "lido_em": agora, "sinais": [x for k, x in enumerate(sinais) if x not in sinais[:k]]}
             if titulo:
                 reg["relato"]["titulo"] = titulo
             if linhas:
@@ -291,35 +234,51 @@ def tentar(nome, f):
     try:
         return f()
     except Exception as e:
-        print(f"{nome}: leitura falhou ({type(e).__name__}: {str(e).splitlines()[0]})", file=sys.stderr)
-        return []
+        print(f"{nome}: leitura falhou ({type(e).__name__}: {str(e).splitlines()[0] if str(e) else ''})", file=sys.stderr)
+        return None
+
+
+def juntar(anterior, leituras, extras, agora):
+    """leituras: {fonte: {id: dados} ou None}. Fonte que falhou mantém a leitura anterior, com a hora original."""
+    unidades, fontes = {}, {}
+    for fonte, lido in leituras.items():
+        if lido:
+            fontes[fonte] = {"ok": True, "lido_em": agora, "locais": len(lido)}
+        else:
+            lido = {i: u[fonte] for i, u in anterior.get("unidades", {}).items() if fonte in u}
+            fontes[fonte] = {**anterior.get("fontes", {}).get(fonte, {}), "ok": False}
+        for i, dados in lido.items():
+            unidades.setdefault(i, {})[fonte] = dados
+    return {"coletado_em": agora, "fontes": fontes, "unidades": unidades, "extras": extras}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--diagnostico", action="store_true")
+    ap.add_argument("--sem-painel", action="store_true", help="pula a leitura direta da prefeitura (uso fora do Brasil)")
     args = ap.parse_args()
     locais = json.loads((DADOS / "locais.json").read_text("utf-8"))
-    agora = datetime.now(timezone(timedelta(hours=-3))).isoformat(timespec="seconds")
-    diretas, extras, vistos = interpretar(tentar("De Olho na Fila", lambda: capturar(args.diagnostico)), locais, agora)
-    unidades = interpretar_tva(tentar("Tem vacina aí?", lambda: capturar_tva(args.diagnostico)), locais, agora)
-    print(f"De Olho na Fila: {vistos} unidades lidas, {len(diretas)} de mpox reconhecidas, {len(extras)} extras")
-    print(f"Tem vacina aí?: {len(unidades)} locais reconhecidos, {sum('relato' in u for u in unidades.values())} com relato, "
-          f"{sum('prefeitura' in u for u in unidades.values())} com cópia do painel municipal")
-    observa = interpretar_observa(tentar("Observa Mpox", lambda: capturar_observa(args.diagnostico)), locais, agora)
-    print(f"Observa Mpox: {len(observa)} locais reconhecidos")
-    for i, st in observa.items():
-        unidades.setdefault(i, {})["observa"] = st
-    for i, st in diretas.items():  # a leitura direta do painel substitui a cópia
-        unidades.setdefault(i, {})["prefeitura"] = st
-    if not any(unidades.values()) and not extras:
-        print("Leitura vazia: status.json foi preservado. Rode com --diagnostico e examine a pasta diagnostico/.", file=sys.stderr)
+    anterior = json.loads((DADOS / "status.json").read_text("utf-8"))
+    agora = datetime.now(FUSO).isoformat(timespec="seconds")
+    painel, extras = None, []
+    if not args.sem_painel:
+        bruto = tentar("De Olho na Fila", capturar_painel)
+        if bruto:
+            painel, extras = interpretar_painel(bruto, locais, agora)
+    tva = interpretar_tva(tentar("Tem vacina aí?", lambda: capturar_tva(args.diagnostico)) or [], locais, agora)
+    observa = interpretar_observa(tentar("Observa Mpox", lambda: capturar_observa(args.diagnostico)) or [], locais, agora)
+    copia = {i: u["prefeitura"] for i, u in tva.items() if "prefeitura" in u}
+    leituras = {"prefeitura": painel or copia, "relato": {i: u["relato"] for i, u in tva.items() if "relato" in u}, "observa": observa}
+    for fonte, lido in leituras.items():
+        print(f"{fonte}: {len(lido)} locais" + (" (cópia do Tem vacina aí?)" if fonte == "prefeitura" and not painel and lido else ""))
+    if not any(leituras.values()):
+        print("Leitura vazia: status.json foi preservado.", file=sys.stderr)
         return 1
-    novo = {"coletado_em": agora, "unidades": unidades, "extras": extras}
+    novo = juntar(anterior, leituras, extras, agora)
     tmp = DADOS / "status.json.tmp"
     tmp.write_text(json.dumps(novo, ensure_ascii=False, indent=1), "utf-8")
     tmp.replace(DADOS / "status.json")
-    return 0
+    return 0 if all(leituras.values()) else 2  # 2: publicou, com uma fonte em falta
 
 
 if __name__ == "__main__":
