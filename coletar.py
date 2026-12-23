@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lê o De Olho na Fila (prefeitura) e o Tem vacina aí? (relatos) e atualiza site/dados/status.json.
+"""Lê o De Olho na Fila (prefeitura) e os relatos do Tem vacina aí? e do Observa Mpox, e atualiza site/dados/status.json.
 
   python coletar.py                 lê e grava
   python coletar.py --diagnostico   também salva as respostas brutas em diagnostico/
@@ -10,6 +10,7 @@ from pathlib import Path
 
 URL = os.environ.get("PAINEL_URL", "https://deolhonafila.prefeitura.sp.gov.br/")
 URL_TVA = os.environ.get("TVA_URL", "https://temvacinaai.com.br/")
+URL_OBSERVA = os.environ.get("OBSERVA_URL", "https://observampox.netlify.app/")
 RAIZ = Path(__file__).resolve().parent
 DADOS = RAIZ / "site" / "dados"
 MPOX = re.compile(r"MPOX|MONKEYPOX|VARIOLA (SIMIA|DOS MACACOS)|JYNNEOS|MVA[- ]?BN")
@@ -243,6 +244,45 @@ def capturar_tva(diagnostico):
             nav.close()
 
 
+OBSERVA = re.compile(r"(Tem relato de dose|Relato de vacinação|Relatos divergentes|Relato de falta|Relato de lista ou agendamento)"
+                     r".*?(?:há (\d+) (min|h|dia)|agora)", re.S)
+OBSERVA_ESTADO = {"Tem relato de dose": "tinha", "Relato de vacinação": "tinha", "Relatos divergentes": "misto",
+                  "Relato de falta": "nao", "Relato de lista ou agendamento": "agenda"}
+
+
+def interpretar_observa(cartoes, locais, agora):
+    """Usa só a situação e a idade do relato. Depoimentos escritos por pessoas ficam no site original."""
+    saida = {}
+    for c in cartoes:
+        m = OBSERVA.search(c["texto"])
+        local = achar_local(c["nome"], locais) if "São Paulo-SP" in c["texto"] else None
+        if not (m and local):
+            continue
+        idade = timedelta(minutes=int(m[2] or 0) * {"min": 1, "h": 60, "dia": 1440, None: 0}[m[3]])
+        saida[local["id"]] = {"estado": OBSERVA_ESTADO[m[1]],
+                              "lido_em": (datetime.fromisoformat(agora) - idade).isoformat(timespec="seconds")}
+    return saida
+
+
+def capturar_observa(diagnostico):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        nav = p.chromium.launch(executable_path=os.environ.get("CHROMIUM") or None)
+        pag = nav.new_page(locale="pt-BR", timezone_id="America/Sao_Paulo")
+        pag.set_default_timeout(30000)
+        try:
+            pag.goto(URL_OBSERVA, wait_until="domcontentloaded", timeout=60000)
+            pag.get_by_text(re.compile(r"Relatos atualizados às")).first.wait_for(state="attached")
+            return pag.locator("main article:has(h3)").evaluate_all(
+                "ls => ls.map(l => ({nome: l.querySelector('h3').textContent.trim(), texto: l.textContent}))")
+        finally:
+            if diagnostico:
+                pasta = RAIZ / "diagnostico"
+                pasta.mkdir(exist_ok=True)
+                (pasta / "observampox.html").write_text(pag.content(), "utf-8")
+            nav.close()
+
+
 def tentar(nome, f):
     try:
         return f()
@@ -262,6 +302,10 @@ def main():
     print(f"De Olho na Fila: {vistos} unidades lidas, {len(diretas)} de mpox reconhecidas, {len(extras)} extras")
     print(f"Tem vacina aí?: {len(unidades)} locais reconhecidos, {sum('relato' in u for u in unidades.values())} com relato, "
           f"{sum('prefeitura' in u for u in unidades.values())} com cópia do painel municipal")
+    observa = interpretar_observa(tentar("Observa Mpox", lambda: capturar_observa(args.diagnostico)), locais, agora)
+    print(f"Observa Mpox: {len(observa)} locais reconhecidos")
+    for i, st in observa.items():
+        unidades.setdefault(i, {})["observa"] = st
     for i, st in diretas.items():  # a leitura direta do painel substitui a cópia
         unidades.setdefault(i, {})["prefeitura"] = st
     if not any(unidades.values()) and not extras:

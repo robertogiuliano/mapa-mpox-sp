@@ -40,3 +40,11 @@ def test_cartoes_reais_do_tem_vacina_ai():
     assert u["sae-santo-amaro"]["relato"]["estado"] == "misto" and u["sae-santo-amaro"]["prefeitura"]["vacina"] is False
     assert u["crie-unifesp"]["relato"]["estado"] == "nao" and u["crt-dst-aids"] == {}
     assert "hoje" not in json.dumps(u) and "ontem" not in json.dumps(u)
+
+def test_cartoes_reais_do_observa_mpox():
+    from coletar import interpretar_observa
+    c = json.loads((R / "testes/observa_2026-12-23.json").read_text("utf-8"))
+    u = interpretar_observa(c, LOCAIS, "2026-12-23T10:31:00-03:00")
+    assert len(u) == 21
+    assert u["sae-jabaquara"] == {"estado": "nao", "lido_em": "2026-12-23T10:18:00-03:00"}
+    assert u["sae-cidade-dutra"]["estado"] == "tinha" and u["crie-unifesp"]["lido_em"].startswith("2026-12-21")

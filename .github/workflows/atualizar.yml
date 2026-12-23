@@ -22,8 +22,10 @@ jobs:
       - run: pip install playwright && playwright install --with-deps chromium
       # Recupera a última leitura publicada, para preservá-la se o painel falhar.
       - run: |
-          url="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/dados/status.json"
-          if curl -fsSL "$url" -o /tmp/s.json && python -m json.tool /tmp/s.json >/dev/null; then cp /tmp/s.json site/dados/status.json; fi
+          base="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          if curl -fsSL "$base/dados/status.json" -o /tmp/s.json && python -m json.tool /tmp/s.json >/dev/null; then cp /tmp/s.json site/dados/status.json; fi
+      # Mantém funcionando o endereço antigo, terminado em /site/.
+      - run: mkdir -p site/site && echo '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../"><a href="../">Mapa da vacina mpox</a>' > site/site/index.html
       - id: coleta
         run: python coletar.py --diagnostico
         continue-on-error: true

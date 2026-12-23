@@ -1,7 +1,7 @@
 # Mapa da vacina mpox em São Paulo
 
 - `site/`: a página e os dados.
-- `coletar.py`: lê o De Olho na Fila e o Tem vacina aí? e grava `site/dados/status.json`.
+- `coletar.py`: lê o De Olho na Fila, o Tem vacina aí? e o Observa Mpox e grava `site/dados/status.json`.
 - `.github/workflows/atualizar.yml`: roda o coletor a cada 30 minutos e publica no GitHub Pages.
 
 ## 1. Teste a coleta no seu computador (comece aqui)
@@ -13,6 +13,7 @@
 O comando informa quantos locais reconheceu em cada fonte. Confira dois ou três com os sites originais.
 - **De Olho na Fila:** leitura testada com respostas simuladas. Se vier zero, `diagnostico/respostas.json` mostra o formato real para o ajuste.
 - **Tem vacina aí?:** a interpretação foi testada com os 21 cartões exibidos em 23/12/2026, e a navegação, com uma página simulada.
+- **Observa Mpox:** o coletor usa só a situação e a hora do relato mais recente. Os depoimentos ficam no site original.
 
 Basta uma fonte responder para o mapa atualizar.
 
