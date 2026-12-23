@@ -5,8 +5,7 @@ jobs:
   comparar:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with: {python-version: "3.12"}
-      - run: pip install -q playwright && playwright install --with-deps chromium >/dev/null
-      - run: python testes/comparar_sites.py 21
+      - run: |
+          for h in deolhonafila.prefeitura.sp.gov.br deolhonafila-api.smsprefeiturasp.com.br; do echo "== $h"; getent ahosts $h | head -3; done
+          for u in https://deolhonafila.prefeitura.sp.gov.br/ https://deolhonafila.prefeitura.sp.gov.br/api/dados https://deolhonafila.prefeitura.sp.gov.br/processadores/dados.php https://deolhonafila-api.smsprefeiturasp.com.br/api/dados; do
+            echo "## $u"; curl -sS -m 25 -o /tmp/o -D /tmp/h -w "%{http_code} %{content_type} %{size_download} %{remote_ip}\n" -H "Origin: https://robertogiuliano.github.io" "$u" || true; grep -iE "^(server|via|x-cache|access-control|x-amz-cf|location)" /tmp/h || true; head -c 200 /tmp/o 2>/dev/null | tr '\n' ' '; echo; rm -f /tmp/o /tmp/h; done
