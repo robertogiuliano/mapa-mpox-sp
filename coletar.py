@@ -11,6 +11,7 @@ from pathlib import Path
 URL = os.environ.get("PAINEL_URL", "https://deolhonafila-api.smsprefeiturasp.com.br/api/dados")
 URL_TVA = os.environ.get("TVA_URL", "https://temvacinaai.com.br/")
 URL_OBSERVA = os.environ.get("OBSERVA_URL", "https://observampox.netlify.app/")
+URL_COPIA = os.environ.get("COPIA_URL", "https://share.orca.dev/a/_CzOA4kmyM-a")  # página de Digo Gomes, link temporário
 RAIZ = Path(__file__).resolve().parent
 DADOS = RAIZ / "site" / "dados"
 MPOX = re.compile(r"MPOX|MONKEYPOX|VARIOLA (SIMIA|DOS MACACOS)|JYNNEOS|MVA[- ]?BN")
@@ -24,6 +25,9 @@ def norm(s):
 
 def achar_local(nome, locais):
     n = norm(nome) + " "
+    for l in locais:
+        if any(norm(o) in n for o in l.get("outros_nomes", [])):
+            return l
     tipo = "SAE" if re.search(r"\bSAE\b", n) else "CRIE" if re.search(r"\b(CRIE|HOSPITAL|INSTITUTO|UNIFESP)\b", n) else "CRT" if re.search(r"\bCRT\b", n) else None
     if not tipo:
         return None
@@ -76,6 +80,55 @@ def capturar_painel():
     req = urllib.request.Request(URL, headers={"Accept": "application/json", "User-Agent": "mapa-mpox-sp (github.com/robertogiuliano/mapa-mpox-sp)"})
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.load(r)
+
+
+def interpretar_copia(cartoes, consulta, locais, agora):
+    """Lê a página "Mpox · 1ª dose", de Digo Gomes, que repete o painel com a fila e a hora informada por cada posto."""
+    m = re.search(r"(\d\d)/(\d\d)/(\d{4})\s+(\d\d):(\d\d)", consulta or "")
+    if not m:
+        return {}
+    d, mes, a, h, mi = map(int, m.groups())
+    em = datetime(a, mes, d, h, mi, tzinfo=FUSO)
+    if not timedelta(minutes=-10) <= datetime.fromisoformat(agora) - em <= timedelta(minutes=90):
+        return {}  # página parada: a cópia do Tem vacina aí? assume
+    saida = {}
+    for c in cartoes:
+        local, t = achar_local(c["nome"], locais), " ".join(c["texto"].split())
+        estado = re.search(r"\b(Disponível|Indisponível)\b", t)
+        if not (local and estado):
+            continue
+        st = {"vacina": estado[1] == "Disponível", "lido_em": em.isoformat(timespec="seconds"), "via": "Digo Gomes"}
+        hora = re.search(r"Atualização do posto · (?:(\d\d)/(\d\d)(?:/\d{4})?\D{0,6})?(\d\d):(\d\d)(?!\d)", t)
+        if hora:
+            inf = em.replace(hour=int(hora[3]), minute=int(hora[4]))
+            if hora[1]:
+                inf = inf.replace(day=int(hora[1]), month=int(hora[2]))
+            if inf <= em + timedelta(minutes=5):  # hora adiante da consulta seria de outro dia: fica sem horário
+                st["informado_em"] = inf.isoformat(timespec="seconds")
+        fila = re.search(r"\b(?:Fila (pequena|média|grande)|(Sem fila))", t)
+        if fila:
+            st["fila"] = (fila[1] or fila[2]).lower()
+        saida[local["id"]] = st
+    return saida
+
+
+def capturar_copia(diagnostico):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        nav = p.chromium.launch(executable_path=os.environ.get("CHROMIUM") or None)
+        pag = nav.new_page(locale="pt-BR", timezone_id="America/Sao_Paulo")
+        try:
+            pag.goto(URL_COPIA, wait_until="domcontentloaded", timeout=60000)
+            q = pag.frame_locator("iframe").first
+            q.locator("article").first.wait_for(timeout=30000)
+            return (q.locator("article").evaluate_all("ls => ls.map(l => ({nome: l.querySelector('strong').innerText.trim(), texto: l.innerText}))"),
+                    q.locator("main").inner_text())
+        finally:
+            if diagnostico:
+                pasta = RAIZ / "diagnostico"
+                pasta.mkdir(exist_ok=True)
+                (pasta / "copia.html").write_text("\n".join(f.content() for f in pag.frames), "utf-8")
+            nav.close()
 
 
 HORAS = {"meio-dia": 12, "meia-noite": 0, "manhã": 9, "tarde": 15, "noite": 20}
@@ -268,9 +321,14 @@ def main():
     tva = interpretar_tva(tentar("Tem vacina aí?", lambda: capturar_tva(args.diagnostico)) or [], locais, agora)
     observa = interpretar_observa(tentar("Observa Mpox", lambda: capturar_observa(args.diagnostico)) or [], locais, agora)
     copia = {i: u["prefeitura"] for i, u in tva.items() if "prefeitura" in u}
+    if not painel:  # a cópia com horário e fila tem preferência, local a local
+        lido = tentar("Cópia de Digo Gomes", lambda: capturar_copia(args.diagnostico))
+        com_hora = interpretar_copia(*lido, locais, agora) if lido else {}
+        print(f"cópia com horário: {len(com_hora)} locais")
+        copia.update(com_hora)
     leituras = {"prefeitura": painel or copia, "relato": {i: u["relato"] for i, u in tva.items() if "relato" in u}, "observa": observa}
     for fonte, lido in leituras.items():
-        print(f"{fonte}: {len(lido)} locais" + (" (cópia do Tem vacina aí?)" if fonte == "prefeitura" and not painel and lido else ""))
+        print(f"{fonte}: {len(lido)} locais" + (" (por cópia)" if fonte == "prefeitura" and not painel and lido else ""))
     if not any(leituras.values()):
         print("Leitura vazia: status.json foi preservado.", file=sys.stderr)
         return 1

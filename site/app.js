@@ -18,7 +18,7 @@ function detalhe(u) {
   const f = $('fonte').value, s = u.s || {}, agora = Date.now(), o = [], ok = k => (!f || f === k) && s[k] && Regras.temInfo(s, agora, k);
   if (ok('prefeitura')) {
     const p = s.prefeitura, h = p.informado_em ? `informado pelo posto ${quando(p.informado_em)}` : p.atrasada ? 'última atualização do posto há mais de 2 horas' : `visto ${quando(p.lido_em)}`;
-    o.push(`<dt>De Olho na Fila (prefeitura)${p.via ? ', pela cópia do ' + esc(p.via) : ''}</dt><dd>${p.vacina ? 'Vacina disponível' : 'Vacina indisponível'}, ${h}.${p.fila ? ' Fila: ' + esc(p.fila) + ' (para todas as vacinas).' : ''}</dd>`);
+    o.push(`<dt>De Olho na Fila (prefeitura)${p.via ? ', pela cópia de ' + esc(p.via) : ''}</dt><dd>${p.vacina ? 'Vacina disponível' : 'Vacina indisponível'}, ${h}.${p.fila ? ' Fila: ' + esc(p.fila) + ' (para todas as vacinas).' : ''}</dd>`);
   }
   if (ok('relato')) {
     const r = s.relato, l = [r.titulo, ...(r.linhas || []), ...(r.notas || []).map(x => x.replace(/\.$/, ''))].filter(Boolean);
@@ -48,7 +48,7 @@ function desenhar() {
     const { e, em } = S.get(u), fim = u.endereco.replace(/ \(.*/, '');
     return `<li class="u ${sel === u.id ? 'on' : ''}" id="u-${esc(u.id)}"><h3>${esc(u.nome)}</h3>
 <p class="st ${e}-t"><span class="p ${e}" aria-hidden="true">${SIT[e][0]}</span>${SIT[e][1]}</p>${em ? `<p class="quando">Informação mais recente: ${quando(em)}</p>` : e !== 'sem' ? '<p class="quando">Horário exato: a fonte deixa em aberto</p>' : ''}
-${detalhe(u)}<p>${esc(u.endereco)}${u.bairro ? ', ' + esc(u.bairro) : ''}${u.d != null ? ` · ${u.d.toFixed(1).replace('.', ',')} km` : ''}</p>${u.aproximado ? '<small>Ponto aproximado no mapa. Siga pelo endereço.</small>' : ''}${u.extra ? '<small>Unidade listada pelo painel da prefeitura, fora da lista oficial de novembro. Confirme por telefone.</small>' : ''}
+${detalhe(u)}<p>${esc(u.endereco)}${u.bairro ? ', ' + esc(u.bairro) : ''}${u.d != null ? ` · ${u.d.toFixed(1).replace('.', ',')} km` : ''}</p>${u.nota ? `<small>${esc(u.nota)}</small>` : ''}${u.aproximado ? '<small>Ponto aproximado no mapa. Siga pelo endereço.</small>' : ''}${u.extra ? '<small>Unidade listada pelo painel da prefeitura, fora da lista oficial de novembro. Confirme por telefone.</small>' : ''}
 <div class="ac">${u.telefone ? `<a href="tel:+55${u.telefone.replace(/\D/g, '')}" aria-label="Ligar para ${esc(u.nome)}, ${esc(u.telefone)}">${esc(u.telefone)}</a>` : ''}<a href="https://www.google.com/maps/dir/?api=1&amp;destination=${encodeURIComponent(fim + ', São Paulo, SP')}" aria-label="Como chegar a ${esc(u.nome)}">Como chegar</a>${u.lat ? `<button type="button" data-v="${esc(u.id)}" aria-label="Ver ${esc(u.nome)} no mapa">Ver no mapa</button>` : ''}</div></li>`;
   }).join('') || '<li class="u">Escolha outro filtro para ver mais locais.</li>';
   if (map) for (const u of U) { const m = pins[u.id]; if (!m) continue;
@@ -67,7 +67,7 @@ function montar() {
   $('aviso').textContent = conf.coletado_em ? `Relatos coletados ${quando(t)}.` + (painel ? ` Painel da prefeitura consultado às ${hora(painel.em)}, direto do seu aparelho.` : '') + (velho ? ' A coleta automática está atrasada.' : '') : 'Os relatos estão indisponíveis agora. Ligue 156.';
   $('aviso').classList.toggle('velho', velho);
   $('fontes').innerHTML = Regras.FONTES.map(k => { const f = conf.fontes?.[k], dir = k === 'prefeitura' && painel;
-    return `<li><b>${NOME[k]}:</b> ${dir ? `consulta direta às ${hora(painel.em)}` : f?.lido_em ? `${f.ok ? 'lida' : 'fora do ar, última leitura'} ${quando(f.lido_em)}` + (k === 'prefeitura' ? ', por cópia do Tem vacina aí?' : '') : 'sem leitura recente'}.</li>` }).join('');
+    return `<li><b>${NOME[k]}:</b> ${dir ? `consulta direta às ${hora(painel.em)}` : f?.lido_em ? `${f.ok ? 'lida' : 'fora do ar, última leitura'} ${quando(f.lido_em)}` + (k === 'prefeitura' ? ', por cópia' : '') : 'sem leitura recente'}.</li>` }).join('');
   desenhar();
 }
 

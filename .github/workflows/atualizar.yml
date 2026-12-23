@@ -7,6 +7,7 @@ on:
     branches: [main]
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -42,5 +43,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         if: steps.pages.outputs.ligado == 'sim'
         with: {path: site}
+      # Com o Pages em "Deploy from a branch", o GitHub publica também a versão crua do repositório. Espera essa publicação para ser a última.
+      - if: github.event_name == 'push' && steps.pages.outputs.ligado == 'sim'
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          for i in $(seq 40); do
+            s=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=dynamic" -q '[.workflow_runs[].status]|join(",")' || true)
+            echo "publicação antiga: ${s:-nenhuma}"
+            if [ "$s" = "completed" ] || { [ -z "$s" ] && [ $i -ge 6 ]; }; then break; fi
+            sleep 6
+          done
       - uses: actions/deploy-pages@v4
         if: steps.pages.outputs.ligado == 'sim'

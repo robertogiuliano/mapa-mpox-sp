@@ -67,3 +67,14 @@ def test_linhas_sem_dia_valem_para_hoje():
     from coletar import interpretar_tva
     r = interpretar_tva([{"nome": "SAE Butantã", "texto": "SAE Butantã\nHIV, manhã · PrEP, 10h · Não disseram para quem, 9h\nTinha", "tel": ""}], LOCAIS, "2026-12-23T10:52:00-03:00")["sae-butanta"]["relato"]
     assert [(x["tem"], x["em"][11:13]) for x in r["sinais"]] == [(True, "10"), (True, "09")]
+
+def test_copia_com_horario_e_fila():
+    from coletar import interpretar_copia
+    c = lambda n, e, f, h: {"nome": n, "texto": f"{n}\nR. X, 1\nTel. (11) 5237-5990\nCopiar\n{e}\n{f}\nAtualização do posto · {h}"}
+    cs = [c("SAE HERBERT DE SOUZA BETINHO", "Disponível", "Fila pequena", "07:01"), c("HOSPITAL DIA PENHA HATIRO SHIMOMOTO", "Indisponível", "Fila pequena", "07:11"),
+          c("SAE FIDELIS RIBEIRO", "Indisponível", "Sem fila", "18:04"), c("SAE LAPA PAULO CESAR BONFIM", "Indisponível", "Fila média", "22/12 17:10")]
+    u = interpretar_copia(cs, "Última consulta\nHá 28 min\n23/12/2026 10:38 · SP\nPrevista para 23/12 às 11:05", LOCAIS, "2026-12-23T11:06:00-03:00")
+    assert u["sae-betinho"] == {"vacina": True, "lido_em": "2026-12-23T10:38:00-03:00", "via": "Digo Gomes", "informado_em": "2026-12-23T07:01:00-03:00", "fila": "pequena"}
+    assert u["sae-penha"]["vacina"] is False and u["sae-lapa"]["informado_em"].startswith("2026-12-22T17:10") and u["sae-lapa"]["fila"] == "média"
+    assert "informado_em" not in u["sae-fidelis-ribeiro"] and u["sae-fidelis-ribeiro"]["fila"] == "sem fila"
+    assert interpretar_copia(cs, "23/12/2026 10:38", LOCAIS, "2026-12-23T13:00:00-03:00") == {} == interpretar_copia(cs, "", LOCAIS, "2026-12-23T11:00:00-03:00")

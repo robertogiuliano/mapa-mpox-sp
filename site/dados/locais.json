@@ -207,7 +207,10 @@
   "chaves": [
    "PENHA"
   ],
-  "telefone": "(11) 5237-8881"
+  "telefone": "(11) 5237-8881",
+  "outros_nomes": [
+   "HOSPITAL DIA PENHA"
+  ]
  },
  {
   "id": "sae-betinho",
@@ -235,7 +238,8 @@
   "chaves": [
    "VILA PRUDENTE"
   ],
-  "telefone": "(11) 5237-8480"
+  "telefone": "(11) 5237-8480",
+  "nota": "O painel da prefeitura traz outro endereço: R. Itamumbuca, 28. Confirme o local por telefone."
  },
  {
   "id": "sae-jabaquara",
