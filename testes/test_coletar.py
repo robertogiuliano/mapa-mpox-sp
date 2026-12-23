@@ -78,3 +78,11 @@ def test_copia_com_horario_e_fila():
     assert u["sae-penha"]["vacina"] is False and u["sae-lapa"]["informado_em"].startswith("2026-12-22T17:10") and u["sae-lapa"]["fila"] == "média"
     assert "informado_em" not in u["sae-fidelis-ribeiro"] and u["sae-fidelis-ribeiro"]["fila"] == "sem fila"
     assert interpretar_copia(cs, "23/12/2026 10:38", LOCAIS, "2026-12-23T13:00:00-03:00") == {} == interpretar_copia(cs, "", LOCAIS, "2026-12-23T11:00:00-03:00")
+
+def test_leitura_direta_fica_marcada():
+    from coletar import juntar
+    n = juntar({}, {"prefeitura": {"a": {"vacina": True}}}, [], "t", direto=True)
+    assert n["fontes"]["prefeitura"]["direto"] is True
+    mantida = juntar(n, {"prefeitura": {}}, [], "t2")["fontes"]["prefeitura"]  # leitura anterior, com a hora dela
+    assert mantida["direto"] and mantida["lido_em"] == "t" and mantida["ok"] is False
+    assert "direto" not in juntar(n, {"prefeitura": {"a": {"vacina": True, "via": "x"}}}, [], "t3")["fontes"]["prefeitura"]

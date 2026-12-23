@@ -8,7 +8,7 @@ import argparse, json, os, re, sys, unicodedata, urllib.request
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
-URL = os.environ.get("PAINEL_URL", "https://deolhonafila-api.smsprefeiturasp.com.br/api/dados")
+URL = os.environ.get("PAINEL_URL") or "https://deolhonafila-api.smsprefeiturasp.com.br/api/dados"
 URL_TVA = os.environ.get("TVA_URL", "https://temvacinaai.com.br/")
 URL_OBSERVA = os.environ.get("OBSERVA_URL", "https://observampox.netlify.app/")
 URL_COPIA = os.environ.get("COPIA_URL", "https://share.orca.dev/a/_CzOA4kmyM-a")  # página de Digo Gomes, link temporário
@@ -291,7 +291,7 @@ def tentar(nome, f):
         return None
 
 
-def juntar(anterior, leituras, extras, agora):
+def juntar(anterior, leituras, extras, agora, direto=False):
     """leituras: {fonte: {id: dados} ou None}. Fonte que falhou mantém a leitura anterior, com a hora original."""
     unidades, fontes = {}, {}
     for fonte, lido in leituras.items():
@@ -302,6 +302,8 @@ def juntar(anterior, leituras, extras, agora):
             fontes[fonte] = {**anterior.get("fontes", {}).get(fonte, {}), "ok": False}
         for i, dados in lido.items():
             unidades.setdefault(i, {})[fonte] = dados
+    if direto:
+        fontes["prefeitura"]["direto"] = True
     return {"coletado_em": agora, "fontes": fontes, "unidades": unidades, "extras": extras}
 
 
@@ -332,7 +334,9 @@ def main():
     if not any(leituras.values()):
         print("Leitura vazia: status.json foi preservado.", file=sys.stderr)
         return 1
-    novo = juntar(anterior, leituras, extras, agora)
+    novo = juntar(anterior, leituras, extras, agora, direto=bool(painel))
+    if os.environ.get("PAINEL_URL"):  # a página usa o mesmo servidor como segunda opção
+        novo["painel_url"] = URL
     tmp = DADOS / "status.json.tmp"
     tmp.write_text(json.dumps(novo, ensure_ascii=False, indent=1), "utf-8")
     tmp.replace(DADOS / "status.json")

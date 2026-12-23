@@ -5,7 +5,7 @@
 <title>Mapa da vacina mpox em São Paulo</title>
 <meta name="description" content="Veja onde há indicação de vacina contra mpox na cidade de São Paulo, com o horário e a fonte de cada informação.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://deolhonafila-api.smsprefeiturasp.com.br; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://deolhonafila-api.smsprefeiturasp.com.br https://*.vercel.app; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta property="og:title" content="Mapa da vacina mpox em São Paulo">
 <meta property="og:description" content="Onde há indicação de vacina, com horário e fonte. Ligue antes de ir.">
@@ -38,7 +38,7 @@
     <div class="campos">
       <div><label for="distrito">Mais perto de</label><select id="distrito"><option value="">Todos os distritos</option></select></div>
       <div><label for="regiao">Coordenadoria</label><select id="regiao"><option value="">Todas</option><option>Norte</option><option>Sul</option><option>Leste</option><option>Oeste</option><option>Sudeste</option></select></div>
-      <div class="larga"><label for="fonte">Fonte da informação</label><select id="fonte"><option value="">Todas as fontes</option><option value="prefeitura">De Olho na Fila (prefeitura)</option><option value="relato">Tem vacina aí? (relatos)</option><option value="observa">Observa Mpox (relatos)</option></select></div>
+      <div class="larga"><label for="fonte">Fonte da informação</label><select id="fonte"><option value="">Prefeitura, com apoio dos relatos</option><option value="prefeitura">Só a prefeitura (De Olho na Fila)</option><option value="relato">Só Tem vacina aí? (relatos)</option><option value="observa">Só Observa Mpox (relatos)</option></select></div>
     </div>
     <div class="chips" id="chips" role="group" aria-label="Filtrar por situação"></div>
     <p id="conta" role="status"></p>
@@ -56,16 +56,17 @@
       <p>Com ferida, febre ou íngua, busque atendimento em um posto ou UPA.</p></div>
     <div><h2>O que perguntar ao ligar</h2><p>Ainda tem vacina de mpox hoje? Para quais grupos? É 1ª ou 2ª dose? Há senha ou agendamento? Quais documentos levo?</p>
       <p>Você escolhe com quem falar sobre sua saúde. Na fila, isso é assunto só seu.</p></div>
-    <div><h2>Como o mapa decide a cor</h2><p>Vale a informação <b>mais recente</b> das últimas 24 horas. Se o painel da prefeitura está há mais de 2 horas sem atualização, os relatos com horário têm prioridade. Informações com até 90 minutos de diferença entre si contam juntas: se apontam para lados opostos, o local aparece como “divergem”.</p>
-      <p>Relatos são de visitantes e aguardam confirmação do serviço.</p></div>
+    <div><h2>Como o mapa decide a cor</h2><p>O <b>painel da prefeitura</b> decide, com o que cada posto informou nas últimas 24 horas. Relatos de visitantes têm papel de apoio: quando são mais novos que o painel, confirmam a situação ou, se dizem o contrário, o local aparece como “divergem”.</p>
+      <p>Alguns serviços estão fora do painel, como o Emílio Ribas. Neles, o mapa mostra o que dizem os relatos e avisa.</p></div>
     <div><h2>Sua privacidade</h2><p>Este site funciona sem cadastro, cookies ou contagem de visitas, e seus filtros ficam só no seu aparelho.</p>
-      <p>Seu navegador consulta três serviços, que recebem seu endereço IP: GitHub (hospedagem), OpenStreetMap (imagens do mapa) e a prefeitura (painel de vacinas).</p></div>
+      <p>Seu navegador consulta três serviços, que recebem seu endereço IP: GitHub (hospedagem), OpenStreetMap (imagens do mapa) e a prefeitura (painel de vacinas). Quando a prefeitura está sem resposta, ele pode consultar também o servidor deste projeto, na Vercel.</p></div>
     <div><h2>Fontes agora</h2><ul id="fontes" class="limpa"></ul></div>
   </div>
 </section>
 <footer>
   <p>Projeto independente e voluntário. Esta página informa, e a orientação de saúde vem do seu serviço.</p>
-  <p>Relatos: <a href="https://temvacinaai.com.br/">Tem vacina aí?</a> e <a href="https://observampox.netlify.app/">Observa Mpox</a>, projetos voluntários que também trocam relatos entre si. Painel municipal: <a href="https://deolhonafila.prefeitura.sp.gov.br/">De Olho na Fila</a>, direto ou por cópia da <a href="https://share.orca.dev/a/_CzOA4kmyM-a">página de Digo Gomes</a> e do Tem vacina aí?. Locais: <a href="https://prefeitura.sp.gov.br/documents/d/saude/estrategia-de-vacinacao_mpox_novembro_2026-pdf">Estratégia de Vacinação Mpox, novembro de 2026</a>. Coordenadas e distritos: GeoSampa.</p>
+  <p><b>Fontes oficiais:</b> <a href="https://deolhonafila.prefeitura.sp.gov.br/">De Olho na Fila</a> (vacina e fila), <a href="https://prefeitura.sp.gov.br/documents/d/saude/estrategia-de-vacinacao_mpox_novembro_2026-pdf">Estratégia de Vacinação Mpox, novembro de 2026</a> (locais) e GeoSampa (coordenadas e distritos).</p>
+  <p><b>Apoio:</b> <a href="https://temvacinaai.com.br/">Tem vacina aí?</a> e <a href="https://observampox.netlify.app/">Observa Mpox</a>, projetos voluntários de relatos. Se a consulta à prefeitura falha, vale a cópia do painel feita por <a href="https://share.orca.dev/a/_CzOA4kmyM-a">Digo Gomes</a> ou pelo Tem vacina aí?.</p>
   <p><a href="https://github.com/robertogiuliano/mapa-mpox-sp/issues/new">Avisar sobre um erro</a> (precisa de conta no GitHub, e a mensagem é pública: deixe de fora dados sobre a sua saúde) · <a href="https://github.com/robertogiuliano/mapa-mpox-sp">Código aberto</a></p>
 </footer>
 <script src="vendor/leaflet.js"></script>

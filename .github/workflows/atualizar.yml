@@ -21,13 +21,14 @@ jobs:
       - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
       - run: pip install playwright pytest && playwright install --with-deps chromium
-      - run: python -m pytest -q testes && node --test testes/regras.test.js
+      - run: python -m pytest -q testes && node --test testes/regras.test.js testes/painel.test.js
       # Recupera a última leitura publicada, para preservá-la se o painel falhar.
       - run: |
           base="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
           if curl -fsSL "$base/dados/status.json" -o /tmp/s.json && python -m json.tool /tmp/s.json >/dev/null; then cp /tmp/s.json site/dados/status.json; fi
       - id: coleta
-        run: python coletar.py --diagnostico --sem-painel
+        env: {PAINEL_URL: "${{ vars.PAINEL_URL }}"}   # servidor do projeto em São Paulo (ver README)
+        run: if [ -n "$PAINEL_URL" ]; then python coletar.py --diagnostico; else python coletar.py --diagnostico --sem-painel; fi
         continue-on-error: true
       - if: steps.coleta.outcome == 'failure'
         uses: actions/upload-artifact@v4

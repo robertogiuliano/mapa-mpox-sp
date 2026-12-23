@@ -11,10 +11,10 @@ const Regras = (() => {
     const s = status || {}, out = [], usa = k => (!fonte || fonte === k) && s[k];
     if (usa('prefeitura') && s.prefeitura.vacina != null) {
       const p = s.prefeitura;
-      // A cópia diz só se a atualização do posto tem mais de 2 h (sinal fraco, sem horário) ou menos (usa o meio do intervalo).
+      // A cópia diz só se a atualização do posto tem mais de 2 h (sem horário) ou menos (usa o meio do intervalo).
       if (p.informado_em) out.push({ tem: p.vacina, em: p.informado_em, fonte: 'prefeitura' });
       else if (p.direto) out.push({ tem: p.vacina, em: p.lido_em, fonte: 'prefeitura', vago: true });
-      else out.push({ tem: p.vacina, em: new Date(Date.parse(p.lido_em) - (p.atrasada ? 3.1 : 1) * H).toISOString(), fonte: 'prefeitura', vago: true, fraco: !!p.atrasada });
+      else out.push({ tem: p.vacina, em: new Date(Date.parse(p.lido_em) - (p.atrasada ? 3.1 : 1) * H).toISOString(), fonte: 'prefeitura', vago: true });
     }
     if (usa('relato')) {
       const r = s.relato;
@@ -30,11 +30,10 @@ const Regras = (() => {
     return out.filter(x => recente(x.em, agora));
   }
 
-  /** Situação do local: sim, tinha (mais de 3 h), misto, nao ou sem. `em` só aparece quando a fonte informa o horário. */
-  function situacao(status, agora, fonte = '') {
-    const todos = sinais(status, agora, fonte), nitidos = todos.filter(x => !x.divergente);
-    const fortes = nitidos.filter(x => !x.fraco), claros = fortes.length ? fortes : nitidos;
-    if (!claros.length) return todos.length ? { e: 'misto' } : { e: 'sem' };
+  /** Decide por um conjunto de sinais: o mais recente vale, junto com os que estão a até 90 min dele. */
+  function decidir(todos, agora) {
+    const claros = todos.filter(x => !x.divergente);
+    if (!claros.length) return { e: todos.length ? 'misto' : 'sem' };
     const ultimo = Math.max(...claros.map(x => Date.parse(x.em)));
     const juntos = claros.filter(x => ultimo - Date.parse(x.em) <= 1.5 * H);
     const datados = juntos.filter(x => !x.vago).map(x => Date.parse(x.em)), em = datados.length ? new Date(Math.max(...datados)).toISOString() : undefined;
@@ -42,6 +41,17 @@ const Regras = (() => {
     if (tem && falta) return { e: 'misto', em };
     if (falta) return { e: 'nao', em };
     return { e: agora - ultimo <= 3 * H ? 'sim' : 'tinha', em };
+  }
+
+  /** Situação do local: sim, tinha (mais de 3 h), misto, nao ou sem. `em` só aparece quando a fonte informa o horário.
+   *  A prefeitura decide. Relatos mais novos que ela confirmam ou, se dizem o contrário, marcam "misto".
+   *  Local ausente do painel fica com os relatos, e `relatos: true` avisa isso. */
+  function situacao(status, agora, fonte = '') {
+    const todos = sinais(status, agora, fonte), oficial = todos.find(x => x.fonte === 'prefeitura');
+    if (fonte || !oficial) return { ...decidir(todos, agora), ...(todos.length && fonte !== 'prefeitura' ? { relatos: true } : {}) };
+    const o = decidir([oficial], agora), r = decidir(todos.filter(x => x !== oficial && Date.parse(x.em) > Date.parse(oficial.em)), agora);
+    if (r.e === 'misto' || r.e === 'sem') return o;
+    return (r.e === 'nao') === (o.e === 'nao') ? r : { e: 'misto', em: r.em };
   }
 
   const temInfo = (status, agora, fonte) => FONTES.some(k => (!fonte || fonte === k) && status?.[k] && (sinais(status, agora, k).length || recente(status[k].lido_em, agora)));

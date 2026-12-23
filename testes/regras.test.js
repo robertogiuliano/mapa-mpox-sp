@@ -7,10 +7,18 @@ test('vale a informação mais recente', () => {
   A.equal(R.situacao(rel([true, 3], [false, .5]), T).e, 'nao'); A.equal(R.situacao(rel([false, 4], [true, .5]), T).e, 'sim');
   A.equal(R.situacao(rel([false, 1], [true, .5]), T).e, 'misto'); A.equal(R.situacao(rel([true, 5]), T).e, 'tinha'); A.equal(R.situacao(rel([true, 25]), T).e, 'sem');
 });
-test('painel atrasado cede a relato novo', () => A.equal(R.situacao({ prefeitura: { vacina: true, atrasada: true, lido_em: h(0) }, ...rel([false, .3]) }, T).e, 'nao'));
+const pre = (tem, a) => ({ prefeitura: { vacina: tem, lido_em: h(0), informado_em: h(a) } });
+test('a prefeitura decide e os relatos apoiam', () => {
+  const s = (p, r) => R.situacao({ ...p, ...r }, T);
+  A.deepEqual(s(pre(true, 1), rel([false, 2])), { e: 'sim', em: h(1) });            // relato mais antigo que o painel
+  A.deepEqual(s(pre(true, 4), rel([true, .5])), { e: 'sim', em: h(.5) });           // relato novo confirma
+  A.deepEqual(s(pre(true, 4), rel([false, .5])), { e: 'misto', em: h(.5) });        // relato novo contradiz
+  A.deepEqual(s(pre(false, 4), rel([true, .5])), { e: 'misto', em: h(.5) });
+  A.deepEqual(s(pre(false, 4), rel([true, .5], [false, .6])), { e: 'nao', em: h(4) }); // relatos divididos: fica a prefeitura
+  A.deepEqual(s({}, rel([true, 1])), { e: 'sim', em: h(1), relatos: true });        // fora do painel
+});
 test('painel atrasado sozinho vira "tinha", sem horário inventado', () => {
   const s = { prefeitura: { vacina: true, atrasada: true, lido_em: h(0) } }; A.deepEqual(R.situacao(s, T), { e: 'tinha', em: undefined });
-  A.equal(R.situacao({ ...s, ...rel([true, 3.7]) }, T).em, h(3.7));
 });
 test('filtro por fonte isola a fonte', () => {
   const s = { prefeitura: { vacina: true, lido_em: h(0) }, observa: { estado: 'nao', lido_em: h(.2) } };
@@ -27,14 +35,15 @@ test('5.000 casos aleatórios respeitam as regras', () => {
   const r = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, b = () => r() < .5;
   for (let i = 0; i < 5000; i++) {
     const st = {};
-    if (b()) st.prefeitura = { vacina: b(), atrasada: b(), lido_em: h(r() * 30) };
+    if (b()) st.prefeitura = { vacina: b(), atrasada: b(), lido_em: h(r() * 30), ...(b() ? { informado_em: h(r() * 30) } : {}) };
     if (b()) st.relato = { estado: ['tinha', 'nao', 'misto', 'antigo'][r() * 4 | 0], lido_em: h(r() * 3), sinais: Array.from({ length: r() * 5 | 0 }, () => ({ tem: b(), em: h(r() * 30) })) };
     if (b()) st.observa = { estado: ['tinha', 'nao', 'misto', 'agenda'][r() * 4 | 0], lido_em: h(r() * 50) };
-    const x = R.situacao(st, T), v = R.sinais(st, T), c0 = v.filter(y => !y.divergente), f = c0.filter(y => !y.fraco), c = f.length ? f : c0, ctx = JSON.stringify([st, x]);
+    const x = R.situacao(st, T), v = R.sinais(st, T), c = v.filter(y => !y.divergente), of = c.find(y => y.fonte === 'prefeitura'), ctx = JSON.stringify([st, x]);
     A.ok(['sim', 'tinha', 'misto', 'nao', 'sem'].includes(x.e));
-    if (x.e === 'sim' || x.e === 'tinha') { A.ok(c.some(y => y.tem), ctx); const m = c.reduce((a, y) => Date.parse(y.em) > Date.parse(a.em) ? y : a); A.ok(m.tem, ctx) }
-    if (x.e === 'nao') A.ok(c.some(y => !y.tem), ctx);
+    if (x.e === 'sim' || x.e === 'tinha') A.ok(of ? of.tem : c.some(y => y.tem), ctx);  // verde nunca contraria a prefeitura
+    if (x.e === 'nao') A.ok(of ? !of.tem : c.some(y => !y.tem), ctx);
     if (c.length && c.every(y => !y.tem)) A.equal(x.e, 'nao', ctx);
+    A.equal(!!x.relatos, !of && v.length > 0, ctx);
     if (!v.length) A.equal(x.e, 'sem', ctx);
     if (x.em) A.ok(v.some(y => !y.vago && Date.parse(y.em) === Date.parse(x.em)), ctx); // todo horário mostrado existe na fonte
     A.ok(v.every(y => T - Date.parse(y.em) <= 24 * 36e5 + 1), ctx);

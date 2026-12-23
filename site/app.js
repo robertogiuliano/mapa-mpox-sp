@@ -9,6 +9,8 @@ const NOME = { prefeitura: 'De Olho na Fila', relato: 'Tem vacina aí?', observa
 const SIT = {
   sim: ['✓', 'Há indicação de vacina', 'com'], tinha: ['✓', 'Tinha vacina na última informação', 'com'], misto: ['!', 'Informações divergem', 'misto'],
   nao: ['×', 'Sem vacina na última informação', 'nao'], sem: ['?', 'Consulte a disponibilidade', 'sem'] };
+const SIT_REL = { sim: 'Relatos indicam vacina', tinha: 'Relatos indicavam vacina', misto: 'Relatos divergem', nao: 'Relatos indicam falta', sem: SIT.sem[1] };
+const frase = s => s.relatos ? SIT_REL[s.e] : SIT[s.e][1];
 let locais = [], U = [], D = [], conf = {}, painel = null, filtro = '', sel = '', map, pins = {}, ultimoPedido = 0, ocupado = false;
 
 const sit = u => Regras.situacao(u.s, Date.now(), $('fonte').value);
@@ -45,15 +47,15 @@ function desenhar() {
   v.sort((a, b) => ref ? (a.d ?? 1e9) - (b.d ?? 1e9) : ord[S.get(a).e] - ord[S.get(b).e] || Date.parse(S.get(b).em || 0) - Date.parse(S.get(a).em || 0) || a.nome.localeCompare(b.nome));
   $('conta').textContent = v.length + (v.length === 1 ? ' local' : ' locais') + (fonte ? ' com informação das últimas 24 horas nesta fonte' : '') + (ref ? ', do mais perto ao mais longe em linha reta' : '');
   $('lista').innerHTML = v.map(u => {
-    const { e, em } = S.get(u), fim = u.endereco.replace(/ \(.*/, '');
+    const st = S.get(u), { e, em } = st, fim = u.endereco.replace(/ \(.*/, '');
     return `<li class="u ${sel === u.id ? 'on' : ''}" id="u-${esc(u.id)}"><h3>${esc(u.nome)}</h3>
-<p class="st ${e}-t"><span class="p ${e}" aria-hidden="true">${SIT[e][0]}</span>${SIT[e][1]}</p>${em ? `<p class="quando">Informação mais recente: ${quando(em)}</p>` : e !== 'sem' ? '<p class="quando">Horário exato: a fonte deixa em aberto</p>' : ''}
-${detalhe(u)}<p>${esc(u.endereco)}${u.bairro ? ', ' + esc(u.bairro) : ''}${u.d != null ? ` · ${u.d.toFixed(1).replace('.', ',')} km` : ''}</p>${u.nota ? `<small>${esc(u.nota)}</small>` : ''}${u.aproximado ? '<small>Ponto aproximado no mapa. Siga pelo endereço.</small>' : ''}${u.extra ? '<small>Unidade listada pelo painel da prefeitura, fora da lista oficial de novembro. Confirme por telefone.</small>' : ''}
+<p class="st ${e}-t"><span class="p ${e}" aria-hidden="true">${SIT[e][0]}</span>${frase(st)}</p>${em ? `<p class="quando">Informação mais recente: ${quando(em)}</p>` : e !== 'sem' ? '<p class="quando">Horário exato: a fonte deixa em aberto</p>' : ''}
+${detalhe(u)}<p>${esc(u.endereco)}${u.bairro ? ', ' + esc(u.bairro) : ''}${u.d != null ? ` · ${u.d.toFixed(1).replace('.', ',')} km` : ''}</p>${st.relatos && !u.s?.prefeitura ? '<small>Este serviço está fora do painel da prefeitura. A confirmação oficial é por telefone.</small>' : ''}${u.nota ? `<small>${esc(u.nota)}</small>` : ''}${u.aproximado ? '<small>Ponto aproximado no mapa. Siga pelo endereço.</small>' : ''}${u.extra ? '<small>Unidade listada pelo painel da prefeitura, fora da lista oficial de novembro. Confirme por telefone.</small>' : ''}
 <div class="ac">${u.telefone ? `<a href="tel:+55${u.telefone.replace(/\D/g, '')}" aria-label="Ligar para ${esc(u.nome)}, ${esc(u.telefone)}">${esc(u.telefone)}</a>` : ''}<a href="https://www.google.com/maps/dir/?api=1&amp;destination=${encodeURIComponent(fim + ', São Paulo, SP')}" aria-label="Como chegar a ${esc(u.nome)}">Como chegar</a>${u.lat ? `<button type="button" data-v="${esc(u.id)}" aria-label="Ver ${esc(u.nome)} no mapa">Ver no mapa</button>` : ''}</div></li>`;
   }).join('') || '<li class="u">Escolha outro filtro para ver mais locais.</li>';
   if (map) for (const u of U) { const m = pins[u.id]; if (!m) continue;
     if (!v.includes(u)) { m.remove(); continue }
-    const e = S.get(u).e; m.options.title = m.options.alt = `${u.nome}: ${SIT[e][1]}`;
+    const e = S.get(u).e; m.options.title = m.options.alt = `${u.nome}: ${frase(S.get(u))}`;
     m.setIcon(icone(u, e)).addTo(map).setZIndexOffset(sel === u.id ? 999 : { com: 500, misto: 200 }[SIT[e][2]] || 0);
     const el = m.getElement(); if (el) { el.setAttribute('aria-label', m.options.title); el.title = m.options.title } }
 }
@@ -64,10 +66,10 @@ function montar() {
     if (painel) painel.unidades[l.id] ? s.prefeitura = painel.unidades[l.id] : delete s.prefeitura;
     return { ...l, s } }).concat((painel ? painel.extras : conf.extras || []).map(x => ({ ...x, s: x.status, extra: true })));
   const agora = Date.now(), t = Date.parse(conf.coletado_em), h = +fmt(agora, { hour: '2-digit', hour12: false }), velho = agora - t > 100 * 6e4 && h >= 8 && h < 20;
-  $('aviso').textContent = conf.coletado_em ? `Relatos coletados ${quando(t)}.` + (painel ? ` Painel da prefeitura consultado às ${hora(painel.em)}, direto do seu aparelho.` : '') + (velho ? ' A coleta automática está atrasada.' : '') : 'Os relatos estão indisponíveis agora. Ligue 156.';
+  $('aviso').textContent = conf.coletado_em ? `Relatos coletados ${quando(t)}.` + (painel ? ` Painel da prefeitura consultado às ${hora(painel.em)}, direto da prefeitura.` : '') + (velho ? ' A coleta automática está atrasada.' : '') : 'Os relatos estão indisponíveis agora. Ligue 156.';
   $('aviso').classList.toggle('velho', velho);
   $('fontes').innerHTML = Regras.FONTES.map(k => { const f = conf.fontes?.[k], dir = k === 'prefeitura' && painel;
-    return `<li><b>${NOME[k]}:</b> ${dir ? `consulta direta às ${hora(painel.em)}` : f?.lido_em ? `${f.ok ? 'lida' : 'fora do ar, última leitura'} ${quando(f.lido_em)}` + (k === 'prefeitura' ? ', por cópia' : '') : 'sem leitura recente'}.</li>` }).join('');
+    return `<li><b>${NOME[k]}:</b> ${dir ? `consulta direta às ${hora(painel.em)}` : f?.lido_em ? `${f.ok ? 'lida' : 'fora do ar, última leitura'} ${quando(f.lido_em)}` + (k === 'prefeitura' ? f.direto ? ', direto da prefeitura' : ', por cópia' : '') : 'sem leitura recente'}.</li>` }).join('');
   desenhar();
 }
 
@@ -82,7 +84,8 @@ async function atualizar(manual) {
   if (manual) $('resultado').textContent = 'Consultando as fontes…';
   const antes = conf.coletado_em;
   const relatos = pedir('dados/status.json?t=' + Date.now(), 15e3).then(x => { conf = x; montar(); return true }, () => false);
-  const direto = pedir(API, 15e3).then(x => { painel = { ...Regras.lerPainel(x, locais, new Date().toISOString()), em: Date.now() }; return true }, e => { console.info('Painel direto:', e.name, e.message); if (painel && Date.now() - painel.em > 30 * 6e4) painel = null; return false });
+  // Primeiro a prefeitura; se ela só atende a própria página, o servidor do projeto em São Paulo (se configurado).
+  const direto = pedir(API, 15e3).catch(async e => { console.info('Painel direto:', e.name, e.message); await relatos; if (!conf.painel_url) throw e; return pedir(conf.painel_url, 15e3) }).then(x => { painel = { ...Regras.lerPainel(x, locais, new Date().toISOString()), em: Date.now() }; return true }, e => { if (painel && Date.now() - painel.em > 30 * 6e4) painel = null; return false });
   const [r, p] = await Promise.all([relatos, direto]);
   montar(); ocupado = false; $('atualizar').removeAttribute('aria-disabled'); $('atualizar').textContent = 'Atualizar agora';
   if (manual) $('resultado').textContent = (p ? 'Painel da prefeitura: consultado agora. ' : 'Painel da prefeitura: sem resposta direta, usando a cópia. ') + (!r ? 'Relatos: tente de novo em instantes.' : conf.coletado_em !== antes ? 'Relatos: há leitura nova.' : `Relatos: a leitura das ${hora(conf.coletado_em)} é a mais recente.`);
