@@ -16,16 +16,17 @@ jobs:
     runs-on: ubuntu-latest
     environment: github-pages
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
-      - run: pip install playwright && playwright install --with-deps chromium
+      - run: pip install playwright pytest && playwright install --with-deps chromium
+      - run: python -m pytest -q testes && node --test testes/regras.test.js
       # Recupera a última leitura publicada, para preservá-la se o painel falhar.
       - run: |
           base="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
           if curl -fsSL "$base/dados/status.json" -o /tmp/s.json && python -m json.tool /tmp/s.json >/dev/null; then cp /tmp/s.json site/dados/status.json; fi
       - id: coleta
-        run: python coletar.py --diagnostico
+        run: python coletar.py --diagnostico --sem-painel
         continue-on-error: true
       - if: steps.coleta.outcome == 'failure'
         uses: actions/upload-artifact@v4

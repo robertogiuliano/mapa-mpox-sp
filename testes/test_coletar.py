@@ -1,35 +1,15 @@
-"""Formatos SIMULADOS: o formato real do painel precisa ser confirmado com --diagnostico."""
+"""Testes do coletor. Os cartões vêm das páginas reais de 23/12/2026."""
 import json, sys
 from pathlib import Path
 R = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(R))
-from coletar import interpretar, sim_nao
 LOCAIS = json.loads((R / "site/dados/locais.json").read_text("utf-8"))
-ler = lambda x: interpretar([x], LOCAIS, "t")
-
-def test_lista_aninhada():
-    u, e, n = ler({"data": [
-        {"equipamento": "SAE IST AIDS SANTO AMARO - DRA. DENIZE", "status_fila": "FILA GRANDE", "vacinas": [{"nome": "Dengue", "disponivel": 0}, {"nome": "Mpox", "disponivel": 1}]},
-        {"equipamento": "SAE IST/AIDS CAMPOS ELISEOS", "status_fila": "SEM FILA", "vacinas": [{"nome": "Mpox", "disponivel": False}]}]})
-    assert u["sae-santo-amaro"]["vacina"] is True and u["sae-santo-amaro"]["fila"] == "grande"
-    assert u["sae-campos-eliseos"]["vacina"] is False and n == 2
-
-def test_coluna_e_extra():
-    u, e, _ = ler([{"unidade": "UBS SANTANA", "endereco": "R. X, 1", "mpox": "1"}, {"unidade": "SAE IST/AIDS SANTANA", "mpox": "0"}])
-    assert u["sae-santana"]["vacina"] is False and e[0]["nome"] == "UBS SANTANA"
-
-def test_sentido_desconhecido_fica_de_fora():
-    u, e, _ = ler([{"nome": "SAE IST/AIDS PENHA", "vacinas": ["Mpox"]}])
-    assert not u and not e
 
 def test_todos_os_nomes_oficiais():
     from coletar import achar_local
     nomes = {"SAE IST AIDS VILA PRUDENTE - SHIRLEI MARIOTTI GOMES COELHO":"sae-vila-prudente","SAE IST/AIDS - FIDELIS RIBEIRO":"sae-fidelis-ribeiro","SAE IST/AIDS - SÃO MATEUS":"sae-sao-mateus","SAE IST/AIDS BUTANTÃ":"sae-butanta","SAE IST/AIDS CIDADE DUTRA":"sae-cidade-dutra","SAE IST/AIDS CIDADE LIDER II":"sae-cidade-lider","SAE IST/AIDS HERBERT DE SOUZA - BETINHO":"sae-betinho","SAE IST/AIDS IPIRANGA - DR. JOSÉ FRANCISCO DE ARAÚJO":"sae-ipiranga","SAE IST/AIDS JABAQUARA":"sae-jabaquara","SAE IST/AIDS JARDIM MITSUTANI":"sae-jardim-mitsutani","SAE IST/AIDS LAPA - PAULO CÉSAR BONFIM":"sae-lapa","SAE IST/AIDS M BOI MIRIM":"sae-mboi-mirim","SAE IST/AIDS NOSSA SENHORA DO O":"sae-nossa-senhora-do-o","SAE IST/AIDS PENHA":"sae-penha","SAE IST/AIDS SANTANA - MARCOS LUTEMBERG":"sae-santana"}
     for n, i in nomes.items():
         assert achar_local(n, LOCAIS)["id"] == i, n
-
-def test_valores():
-    assert sim_nao("Indisponível") is False and sim_nao("Disponível") is True and sim_nao("Não disponível") is False and sim_nao("xyz") is None
 
 def test_cartoes_reais_do_tem_vacina_ai():
     from coletar import interpretar_tva
@@ -57,3 +37,28 @@ def test_rotulos_novos_do_tem_vacina_ai():
     d = ler("SAE Cidade Dutra", "SAE Cidade Dutra\nNão tinha, hoje 9h\nNão tinha, hoje 9h\nTinha, hoje 9h\nRelatos não batem")["sae-cidade-dutra"]["relato"]
     assert d["linhas"] == ["Não tinha, 23/12 9h", "Tinha, 23/12 9h"]
     assert ler("SAE Penha", "SAE Penha\nRótulo inédito\nPrEP: não tinha, hoje 9h")["sae-penha"]["relato"]["estado"] == "nao"
+
+def test_painel_no_formato_da_api():
+    from coletar import interpretar_painel
+    v = lambda d: json.dumps({"1": {"vacina": "DENGUE", "disponibilidade": 1, "ordem": 1}, "2": {"vacina": "MPOX", "disponibilidade": d, "ordem": 2}})
+    r = lambda n, d, **k: {"unidade": n, "vacinas": v(d), "indice_fila": "FILA GRANDE", "last_info": "23/12/2026 10:20", "endereco": "R. X, 1", **k}
+    u, e = interpretar_painel([r("SAE IST/AIDS PENHA", 1), r("SAE IST/AIDS LAPA", 0), r("SAE IST/AIDS BUTANTÃ", 2), r("UBS X", 1), r("UBS Y", 0),
+                               {"unidade": "UBS Z", "vacinas": None}], LOCAIS, "t")
+    assert u["sae-penha"] == {"vacina": True, "lido_em": "t", "informado_em": "2026-12-23T10:20:00-03:00", "fila": "grande"}
+    assert u["sae-lapa"]["vacina"] is False and "sae-butanta" not in u and [x["nome"] for x in e] == ["UBS X"]
+
+def test_sinais_tem_hora():
+    from coletar import interpretar_tva
+    c = json.loads((R / "testes/cartoes_2026-12-23.json").read_text("utf-8"))
+    u = interpretar_tva(c, LOCAIS, "2026-12-23T10:13:00-03:00")
+    s = lambda i: [(x["tem"], x["em"][8:13]) for x in u[i]["relato"]["sinais"]]
+    assert s("sae-jabaquara") == [(False, "23T09"), (True, "23T09")]      # HIV, só com período, fica fora do cálculo
+    assert s("sae-cidade-lider") == [(False, "22T13")] and s("sae-fidelis-ribeiro") == [(True, "22T19")]
+    assert s("sae-cidade-dutra")[0] == (True, "23T09") and s("sae-cidade-dutra")[-1] == (True, "22T12")
+
+def test_fonte_que_falha_mantem_leitura_anterior():
+    from coletar import juntar
+    ant = {"unidades": {"a": {"observa": {"estado": "nao", "lido_em": "t0"}, "relato": {"lido_em": "t0"}}}, "fontes": {"observa": {"ok": True, "lido_em": "t0"}}}
+    n = juntar(ant, {"relato": {"a": {"lido_em": "t1"}}, "observa": {}}, [], "t1")
+    assert n["unidades"]["a"]["observa"]["lido_em"] == "t0" and n["unidades"]["a"]["relato"]["lido_em"] == "t1"
+    assert n["fontes"]["observa"] == {"ok": False, "lido_em": "t0"}
