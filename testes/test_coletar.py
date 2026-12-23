@@ -48,3 +48,12 @@ def test_cartoes_reais_do_observa_mpox():
     assert len(u) == 21
     assert u["sae-jabaquara"] == {"estado": "nao", "lido_em": "2026-12-23T10:18:00-03:00"}
     assert u["sae-cidade-dutra"]["estado"] == "tinha" and u["crie-unifesp"]["lido_em"].startswith("2026-12-21")
+
+def test_rotulos_novos_do_tem_vacina_ai():
+    from coletar import interpretar_tva
+    ler = lambda nome, texto: interpretar_tva([{"nome": nome, "texto": texto, "tel": ""}], LOCAIS, "2026-12-23T10:37:00-03:00")
+    b = ler("SAE Butantã", "SAE Butantã\nHIV: tinha, hoje de manhã\nNão disseram para quem: não tinha, ontem 17h\nMuda por grupo")["sae-butanta"]["relato"]
+    assert b["estado"] == "tinha" and b["titulo"] == "Muda por grupo" and len(b["linhas"]) == 2
+    d = ler("SAE Cidade Dutra", "SAE Cidade Dutra\nNão tinha, hoje 9h\nNão tinha, hoje 9h\nTinha, hoje 9h\nRelatos não batem")["sae-cidade-dutra"]["relato"]
+    assert d["linhas"] == ["Não tinha, 23/12 9h", "Tinha, 23/12 9h"]
+    assert ler("SAE Penha", "SAE Penha\nRótulo inédito\nPrEP: não tinha, hoje 9h")["sae-penha"]["relato"]["estado"] == "nao"

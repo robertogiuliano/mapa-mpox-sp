@@ -188,16 +188,20 @@ def interpretar_tva(cartoes, locais, agora):
                 estado = "tinha"
             elif x == "Relatos não batem":
                 estado = "misto"
+            elif x == "Muda por grupo":
+                estado, titulo = "tinha", x
             elif re.match(r"Tinha ontem", x):
                 estado, titulo = "antigo", datar(x)
             elif re.match(r"(Não tinha|Acabou) (hoje|ontem)|Não aplicam", x):
                 estado, titulo = "nao", datar(x)
-        reg = {}
+        reg, linhas = {}, []
+        for x in partes:
+            if (x.startswith(GRUPOS) or re.match(r"(Não tinha|Tinha), (hoje|ontem)", x)) and datar(x) not in linhas:
+                linhas.append(datar(x))
+        if not estado:  # rótulo novo no site: deduz a situação pelas linhas
+            sinais = {not re.search(r"não tinha", x, re.I) for x in linhas if re.search(r"tinha", x, re.I)}
+            estado = "misto" if len(sinais) == 2 else {True: "tinha", False: "nao"}[sinais.pop()] if sinais else None
         if estado:
-            linhas = []
-            for x in partes:
-                if x.startswith(GRUPOS) and datar(x) not in linhas:
-                    linhas.append(datar(x))
             notas = [datar(x) for x in partes if re.match(r"Contaram de |Relato\. Disseram", x)]
             reg["relato"] = {"estado": estado, "lido_em": agora}
             if titulo:
