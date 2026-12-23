@@ -142,7 +142,7 @@ def interpretar_tva(cartoes, locais, agora):
             ontem_ = dia - timedelta(days=1)
             brutas = [x for x in partes if x.startswith(GRUPOS) or re.match(r"(Não tinha|Tinha|Acabou),? (hoje|ontem)", x)]
             sinais = [sinal(x, dia, True if estado in ("tinha", "antigo") and "tinha" not in x.lower() else None,
-                            ontem_ if estado == "antigo" else None) for x in brutas]
+                            ontem_ if estado == "antigo" else dia if estado == "tinha" else None) for x in brutas]
             sinais = [x for x in sinais if x]
             precisos = [x for x in sinais if x["preciso"]] or sinais
             sinais = [{"tem": x["tem"], "em": x["em"]} for x in precisos]

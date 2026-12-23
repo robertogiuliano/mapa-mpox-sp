@@ -8,6 +8,10 @@ test('vale a informação mais recente', () => {
   A.equal(R.situacao(rel([false, 1], [true, .5]), T).e, 'misto'); A.equal(R.situacao(rel([true, 5]), T).e, 'tinha'); A.equal(R.situacao(rel([true, 25]), T).e, 'sem');
 });
 test('painel atrasado cede a relato novo', () => A.equal(R.situacao({ prefeitura: { vacina: true, atrasada: true, lido_em: h(0) }, ...rel([false, .3]) }, T).e, 'nao'));
+test('painel atrasado sozinho vira "tinha", sem horário inventado', () => {
+  const s = { prefeitura: { vacina: true, atrasada: true, lido_em: h(0) } }; A.deepEqual(R.situacao(s, T), { e: 'tinha', em: undefined });
+  A.equal(R.situacao({ ...s, ...rel([true, 3.7]) }, T).em, h(3.7));
+});
 test('filtro por fonte isola a fonte', () => {
   const s = { prefeitura: { vacina: true, lido_em: h(0) }, observa: { estado: 'nao', lido_em: h(.2) } };
   A.equal(R.situacao(s, T).e, 'misto'); A.equal(R.situacao(s, T, 'prefeitura').e, 'sim'); A.equal(R.situacao(s, T, 'observa').e, 'nao'); A.equal(R.situacao(s, T, 'relato').e, 'sem');
@@ -26,12 +30,13 @@ test('5.000 casos aleatórios respeitam as regras', () => {
     if (b()) st.prefeitura = { vacina: b(), atrasada: b(), lido_em: h(r() * 30) };
     if (b()) st.relato = { estado: ['tinha', 'nao', 'misto', 'antigo'][r() * 4 | 0], lido_em: h(r() * 3), sinais: Array.from({ length: r() * 5 | 0 }, () => ({ tem: b(), em: h(r() * 30) })) };
     if (b()) st.observa = { estado: ['tinha', 'nao', 'misto', 'agenda'][r() * 4 | 0], lido_em: h(r() * 50) };
-    const x = R.situacao(st, T), v = R.sinais(st, T), c = v.filter(y => !y.divergente), ctx = JSON.stringify([st, x]);
+    const x = R.situacao(st, T), v = R.sinais(st, T), c0 = v.filter(y => !y.divergente), f = c0.filter(y => !y.fraco), c = f.length ? f : c0, ctx = JSON.stringify([st, x]);
     A.ok(['sim', 'tinha', 'misto', 'nao', 'sem'].includes(x.e));
     if (x.e === 'sim' || x.e === 'tinha') { A.ok(c.some(y => y.tem), ctx); const m = c.reduce((a, y) => Date.parse(y.em) > Date.parse(a.em) ? y : a); A.ok(m.tem, ctx) }
     if (x.e === 'nao') A.ok(c.some(y => !y.tem), ctx);
     if (c.length && c.every(y => !y.tem)) A.equal(x.e, 'nao', ctx);
     if (!v.length) A.equal(x.e, 'sem', ctx);
+    if (x.em) A.ok(v.some(y => !y.vago && Date.parse(y.em) === Date.parse(x.em)), ctx); // todo horário mostrado existe na fonte
     A.ok(v.every(y => T - Date.parse(y.em) <= 24 * 36e5 + 1), ctx);
   }
 });

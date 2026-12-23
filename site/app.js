@@ -47,7 +47,7 @@ function desenhar() {
   $('lista').innerHTML = v.map(u => {
     const { e, em } = S.get(u), fim = u.endereco.replace(/ \(.*/, '');
     return `<li class="u ${sel === u.id ? 'on' : ''}" id="u-${esc(u.id)}"><h3>${esc(u.nome)}</h3>
-<p class="st ${e}-t"><span class="p ${e}" aria-hidden="true">${SIT[e][0]}</span>${SIT[e][1]}</p>${em ? `<p class="quando">Informação mais recente: ${quando(em)}</p>` : ''}
+<p class="st ${e}-t"><span class="p ${e}" aria-hidden="true">${SIT[e][0]}</span>${SIT[e][1]}</p>${em ? `<p class="quando">Informação mais recente: ${quando(em)}</p>` : e !== 'sem' ? '<p class="quando">Horário exato: a fonte deixa em aberto</p>' : ''}
 ${detalhe(u)}<p>${esc(u.endereco)}${u.bairro ? ', ' + esc(u.bairro) : ''}${u.d != null ? ` · ${u.d.toFixed(1).replace('.', ',')} km` : ''}</p>${u.aproximado ? '<small>Ponto aproximado no mapa. Siga pelo endereço.</small>' : ''}${u.extra ? '<small>Unidade listada pelo painel da prefeitura, fora da lista oficial de novembro. Confirme por telefone.</small>' : ''}
 <div class="ac">${u.telefone ? `<a href="tel:+55${u.telefone.replace(/\D/g, '')}" aria-label="Ligar para ${esc(u.nome)}, ${esc(u.telefone)}">${esc(u.telefone)}</a>` : ''}<a href="https://www.google.com/maps/dir/?api=1&amp;destination=${encodeURIComponent(fim + ', São Paulo, SP')}" aria-label="Como chegar a ${esc(u.nome)}">Como chegar</a>${u.lat ? `<button type="button" data-v="${esc(u.id)}" aria-label="Ver ${esc(u.nome)} no mapa">Ver no mapa</button>` : ''}</div></li>`;
   }).join('') || '<li class="u">Escolha outro filtro para ver mais locais.</li>';

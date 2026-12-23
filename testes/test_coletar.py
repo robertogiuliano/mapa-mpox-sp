@@ -62,3 +62,8 @@ def test_fonte_que_falha_mantem_leitura_anterior():
     n = juntar(ant, {"relato": {"a": {"lido_em": "t1"}}, "observa": {}}, [], "t1")
     assert n["unidades"]["a"]["observa"]["lido_em"] == "t0" and n["unidades"]["a"]["relato"]["lido_em"] == "t1"
     assert n["fontes"]["observa"] == {"ok": False, "lido_em": "t0"}
+
+def test_linhas_sem_dia_valem_para_hoje():
+    from coletar import interpretar_tva
+    r = interpretar_tva([{"nome": "SAE Butantã", "texto": "SAE Butantã\nHIV, manhã · PrEP, 10h · Não disseram para quem, 9h\nTinha", "tel": ""}], LOCAIS, "2026-12-23T10:52:00-03:00")["sae-butanta"]["relato"]
+    assert [(x["tem"], x["em"][11:13]) for x in r["sinais"]] == [(True, "10"), (True, "09")]
