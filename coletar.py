@@ -260,7 +260,8 @@ def main():
     diretas, extras, vistos = interpretar(tentar("De Olho na Fila", lambda: capturar(args.diagnostico)), locais, agora)
     unidades = interpretar_tva(tentar("Tem vacina aí?", lambda: capturar_tva(args.diagnostico)), locais, agora)
     print(f"De Olho na Fila: {vistos} unidades lidas, {len(diretas)} de mpox reconhecidas, {len(extras)} extras")
-    print(f"Tem vacina aí?: {len(unidades)} locais reconhecidos")
+    print(f"Tem vacina aí?: {len(unidades)} locais reconhecidos, {sum('relato' in u for u in unidades.values())} com relato, "
+          f"{sum('prefeitura' in u for u in unidades.values())} com cópia do painel municipal")
     for i, st in diretas.items():  # a leitura direta do painel substitui a cópia
         unidades.setdefault(i, {})["prefeitura"] = st
     if not any(unidades.values()) and not extras:
