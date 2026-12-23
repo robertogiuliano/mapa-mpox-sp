@@ -11,14 +11,15 @@ const Regras = (() => {
     const s = status || {}, out = [], usa = k => (!fonte || fonte === k) && s[k];
     if (usa('prefeitura') && s.prefeitura.vacina != null) {
       const p = s.prefeitura;
-      // A cópia informa só se a atualização do posto tem mais ou menos de 2 h: usa 2 h ou o meio do intervalo, 1 h.
-      const em = p.informado_em || new Date(Date.parse(p.lido_em) - (p.direto ? 0 : p.atrasada ? 2 : 1) * H).toISOString();
-      out.push({ tem: p.vacina, em, fonte: 'prefeitura' });
+      // A cópia diz só se a atualização do posto tem mais de 2 h (sinal fraco, sem horário) ou menos (usa o meio do intervalo).
+      if (p.informado_em) out.push({ tem: p.vacina, em: p.informado_em, fonte: 'prefeitura' });
+      else if (p.direto) out.push({ tem: p.vacina, em: p.lido_em, fonte: 'prefeitura', vago: true });
+      else out.push({ tem: p.vacina, em: new Date(Date.parse(p.lido_em) - (p.atrasada ? 3.1 : 1) * H).toISOString(), fonte: 'prefeitura', vago: true, fraco: !!p.atrasada });
     }
     if (usa('relato')) {
       const r = s.relato;
       if (r.sinais?.length) r.sinais.forEach(x => out.push({ ...x, fonte: 'relato' }));
-      else if (r.estado === 'nao' && recente(r.lido_em, agora)) out.push({ tem: false, em: r.lido_em, fonte: 'relato' });
+      else if (r.estado === 'nao' && recente(r.lido_em, agora)) out.push({ tem: false, em: r.lido_em, fonte: 'relato', vago: true });
       else if (r.estado === 'misto') out.push({ divergente: true, em: r.lido_em, fonte: 'relato' });
     }
     if (usa('observa')) {
@@ -29,12 +30,14 @@ const Regras = (() => {
     return out.filter(x => recente(x.em, agora));
   }
 
-  /** Situação do local: sim, tinha (mais de 3 h), misto, nao ou sem. */
+  /** Situação do local: sim, tinha (mais de 3 h), misto, nao ou sem. `em` só aparece quando a fonte informa o horário. */
   function situacao(status, agora, fonte = '') {
-    const todos = sinais(status, agora, fonte), claros = todos.filter(x => !x.divergente);
-    if (!claros.length) return todos.length ? { e: 'misto', em: todos[0].em } : { e: 'sem' };
+    const todos = sinais(status, agora, fonte), nitidos = todos.filter(x => !x.divergente);
+    const fortes = nitidos.filter(x => !x.fraco), claros = fortes.length ? fortes : nitidos;
+    if (!claros.length) return todos.length ? { e: 'misto' } : { e: 'sem' };
     const ultimo = Math.max(...claros.map(x => Date.parse(x.em)));
-    const juntos = claros.filter(x => ultimo - Date.parse(x.em) <= 1.5 * H), em = new Date(ultimo).toISOString();
+    const juntos = claros.filter(x => ultimo - Date.parse(x.em) <= 1.5 * H);
+    const datados = juntos.filter(x => !x.vago).map(x => Date.parse(x.em)), em = datados.length ? new Date(Math.max(...datados)).toISOString() : undefined;
     const tem = juntos.some(x => x.tem), falta = juntos.some(x => !x.tem);
     if (tem && falta) return { e: 'misto', em };
     if (falta) return { e: 'nao', em };
