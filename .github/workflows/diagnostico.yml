@@ -9,4 +9,4 @@ jobs:
       - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
       - run: pip install -q playwright && playwright install --with-deps chromium >/dev/null
-      - run: sleep 75 && python testes/comparar_sites.py 10
+      - run: python testes/comparar_sites.py 21
