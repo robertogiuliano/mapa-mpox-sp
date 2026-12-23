@@ -1,0 +1,43 @@
+name: Atualizar mapa
+on:
+  schedule:
+    - cron: "7,37 10-22 * * *"   # a cada 30 min, das 7h07 às 19h37 em São Paulo
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install playwright && playwright install --with-deps chromium
+      # Recupera a última leitura publicada, para preservá-la se o painel falhar.
+      - run: |
+          url="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/dados/status.json"
+          if curl -fsSL "$url" -o /tmp/s.json && python -m json.tool /tmp/s.json >/dev/null; then cp /tmp/s.json site/dados/status.json; fi
+      - id: coleta
+        run: python coletar.py --diagnostico
+        continue-on-error: true
+      - if: steps.coleta.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with: {name: diagnostico, path: diagnostico, if-no-files-found: ignore}
+      # A publicação começa quando o Pages estiver ligado em Settings > Pages.
+      - id: pages
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: if gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then echo "ligado=sim" >> "$GITHUB_OUTPUT"; else echo "::notice::Ligue o GitHub Pages para publicar o site."; fi
+      - uses: actions/configure-pages@v5
+        if: steps.pages.outputs.ligado == 'sim'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.ligado == 'sim'
+        with: {path: site}
+      - uses: actions/deploy-pages@v4
+        if: steps.pages.outputs.ligado == 'sim'

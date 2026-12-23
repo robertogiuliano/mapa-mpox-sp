@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Mapa da vacina mpox em São Paulo</title>
+<meta name="claude:search" content="Mapa e lista dos 21 serviços que aplicam a vacina contra mpox na cidade de São Paulo. A pessoa filtra por situação e região, escolhe seu distrito para ordenar por distância, vê telefone e rota, e compara o painel da prefeitura com relatos de visitantes. Página em preto, branco e vermelho com mapa dos distritos.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#141414,#f3f1ee);--mut:light-dark(#5a5754,#b3aea8);--line:light-dark(#d9d5d0,#3a3836);--land:light-dark(#ece8e2,#2b2927);--water:light-dark(#fff,#141414);--red:light-dark(#c4161c,#ff6b66);--ok:light-dark(#00744d,#3ecf98)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--red)}h1,h2,h3,p{margin:0}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:#141414;color:#fff;padding:22px max(16px,calc((100vw - 1400px)/2));border-bottom:8px solid #c4161c}
+header h1{font-size:clamp(30px,4.6vw,46px);line-height:1.05;font-weight:750;font-stretch:88%}
+header p{margin-top:8px;max-width:68ch;color:#dedad5}
+main{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr)}
+#map{height:100vh;height:100dvh;position:sticky;top:0;background:var(--water);z-index:0}
+#painel{padding:18px 16px 28px;border-right:1px solid var(--line)}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:14px;color:var(--mut);display:block}
+select{width:100%;height:44px;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);border-radius:4px;padding:0 8px;margin-top:3px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.chips button{font:inherit;font-size:15px;min-height:44px;padding:0 13px;border:1.5px solid var(--ink);border-radius:4px;background:none;color:inherit;cursor:pointer;display:flex;align-items:center;gap:8px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.p{width:15px;height:15px;border-radius:50%;flex:none;border:3px solid;display:inline-block;background:#fff}
+.p.sim{background:#00845a;border-color:#00845a}.p.tinha{border-color:#00845a}.p.misto{background:#f2a900;border-color:#141414}.p.nao{background:#141414;border-color:#141414;box-shadow:0 0 0 1.5px #fff}.p.sem{border-color:#8b8681}
+#conta{font-size:14px;color:var(--mut);padding:6px 0 10px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}#map{position:relative;height:56vh;order:-1}#painel{border:0}}
+</style>
+<header><h1>Mapa da vacina mpox em São Paulo</h1><p id="aviso">Carregando a última leitura…</p></header>
+<main><section id="painel">
+<div class="campos"><div><label for="distrito">Mais perto de</label><select id="distrito"><option value="">Todos os distritos</option></select></div>
+<div><label for="regiao">Coordenadoria</label><select id="regiao"><option value="">Todas</option><option>Norte</option><option>Sul</option><option>Leste</option><option>Oeste</option><option>Sudeste</option></select></div></div>
+<div class="chips" id="chips"></div><p id="conta" aria-live="polite"></p><div id="lista"></div></section>
+<div id="map" role="region" aria-label="Mapa dos locais de vacinação"></div></main>
+<style>
+.u{border-top:1px solid var(--line);padding:14px 0}.u h2{font-size:18px;line-height:1.25;font-weight:680}
+.u.on{background:var(--land);margin:0 -16px;padding:14px 16px}
+.st{display:flex;gap:8px;align-items:center;font-weight:650;margin-top:5px}.st.sim,.st.tinha{color:var(--ok)}.st.sem{color:var(--mut);font-weight:500}
+.u dl{margin:6px 0;font-size:15px}.u dt{font-weight:650;font-size:14px}.u dd{margin:0 0 6px}.u small{display:block;font-size:14px;color:var(--mut)}
+.ac{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:2px}.ac>*{white-space:nowrap;font:inherit;font-weight:600;min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;color:var(--red);text-decoration:underline;cursor:pointer}
+.pin{border-radius:50%;border:4px solid;background:#fff;box-shadow:0 0 0 2px #fff,0 1px 6px #0007}
+.pin.sim{background:#00845a;border-color:#00845a}.pin.tinha{border-color:#00845a}.pin.misto{background:#f2a900;border-color:#141414}.pin.nao{background:#141414;border-color:#141414}.pin.sem{border-color:#8b8681}.pin.on{box-shadow:0 0 0 3px #fff,0 0 0 7px #c4161c}
+.leaflet-container{font:inherit}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.85)}}:root[data-theme=dark] .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.85)}
+.info{background:var(--land)}.info>div{max-width:1400px;margin:auto;padding:36px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:28px}
+.info h2{font-size:23px;line-height:1.15;margin-bottom:8px}.info ul{margin:0;padding-left:18px}.info li{margin-bottom:6px}
+footer{padding:22px 16px 32px;max-width:1400px;margin:auto;font-size:14px;color:var(--mut)}
+</style>
+<section class="info"><div>
+<div><h2>Quem pode tomar</h2><p>A partir de 18 anos, em cada serviço:</p><ul><li><b>Desde o descongelamento da vacina:</b> pessoas vivendo com HIV e CD4 abaixo de 200, com agendamento.</li><li><b>15 dias depois:</b> todas as pessoas vivendo com HIV, usuários de PrEP e profissionais de laboratório que manipulam amostras de mpox.</li></ul><p style="margin-top:10px">São 2 doses, com 28 dias de intervalo.</p></div>
+<div><h2>Teve contato com um caso?</h2><p>Procure um serviço de saúde hoje. A dose após exposição de alto risco é para pessoas de 18 a 49 anos livres de sintomas, de preferência em até 4 dias e no máximo em 14.</p><p style="margin-top:10px">Com ferida, febre ou íngua, busque atendimento em um posto ou UPA.</p></div>
+<div><h2>Antes de sair de casa</h2><p>Confirme dose, horário e agendamento: ligue para o serviço ou para o 156, e consulte o <a href="https://deolhonafila.prefeitura.sp.gov.br/">De Olho na Fila</a>. O estoque muda ao longo do dia, e os horários mudam em feriados.</p></div>
+</div></section>
+<footer>Projeto independente. Relatos, telefones e cópia do painel municipal: <a href="https://temvacinaai.com.br/">Tem vacina aí?</a>, projeto voluntário que também reúne relatos do <a href="https://observampox.netlify.app">Observa Mpox</a>. Painel original: <a href="https://deolhonafila.prefeitura.sp.gov.br/">De Olho na Fila</a>. Locais: <a href="https://prefeitura.sp.gov.br/documents/d/saude/estrategia-de-vacinacao_mpox_novembro_2026-pdf">Estratégia de Vacinação Mpox, novembro de 2026</a>. Critérios: <a href="https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/notas-tecnicas/2026/nota-tecnica-conjunta-no-493-2026-dpni-dathi-svsa-ms.pdf">Nota Técnica Conjunta 493/2026</a>. Coordenadas e distritos: GeoSampa.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const VALIDADE_H=3; // leitura mais antiga que isso aparece como "tinha dose"
+const quando=t=>new Date(t).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',' às');
+const F={sim:'Há indicação de vacina',tinha:'Tinha vacina na última leitura',misto:'Informações divergem',nao:'Sem vacina na última leitura',sem:'Consulte a disponibilidade'};
+const velho=(x,h)=>!x?.lido_em||Date.now()-new Date(x.lido_em)>h*36e5;
+let U=[],D=[],filtro='',sel='',map,pins={},conf={};
+// Painel e relatos valem por 24 h. Quando apontam para lados opostos, o local fica como "divergem".
+const estado=u=>{const p=velho(u.s?.prefeitura,24)?null:u.s.prefeitura,r=velho(u.s?.relato,24)?null:u.s.relato,v=[];
+  if(p&&p.vacina!=null)v.push(p.vacina);if(r){if(r.estado=='misto')return'misto';v.push(r.estado!='nao')}
+  if(!v.length)return'sem';if(v.includes(true)&&v.includes(false))return'misto';if(!v[0])return'nao';
+  return r?.estado=='antigo'||[p,r].some(x=>x&&velho(x,VALIDADE_H))?'tinha':'sim'};
+const km=(a,b)=>{const r=Math.PI/180,x=(b.lon-a.lon)*r*Math.cos((a.lat+b.lat)/2*r),y=(b.lat-a.lat)*r;return 6371*Math.hypot(x,y)};
+const icone=u=>{const e=estado(u),t=e=='sim'?26:e=='tinha'?24:18;return L.divIcon({className:'pin '+e+(sel==u.id?' on':''),iconSize:[t,t]})};
+const grupo=u=>({sim:'com',tinha:'com',misto:'misto',nao:'nao',sem:'sem'})[estado(u)];
+const detalhe=u=>{const p=u.s?.prefeitura,r=u.s?.relato,o=[];
+  if(!velho(p,24)&&p.vacina!=null)o.push(`<dt>Painel da prefeitura, visto em ${quando(p.lido_em)}</dt><dd>${p.vacina?'Vacina disponível':'Vacina indisponível'}${p.atrasada?', com atualização de mais de 2 horas antes':''}${p.fila?'. Fila: '+esc(p.fila):''}</dd>`);
+  if(!velho(r,24)){const l=[r.titulo,...(r.linhas||[]),...(r.notas||[]).map(x=>x.replace(/\.$/,''))].filter(Boolean);o.push(`<dt>Relatos de visitantes, a confirmar</dt><dd>${(r.estado=='tinha'?'Tinha vacina. ':'')+l.map(esc).join('. ')}</dd>`)}
+  return o.length?`<dl>${o.join('')}</dl>`:''};
+function lista(){
+  const ref=D[$('distrito').value],reg=$('regiao').value;
+  let v=U.filter(u=>!reg||u.regiao==reg);
+  const n=g=>v.filter(u=>grupo(u)==g).length;
+  $('chips').innerHTML=[['','Todos',v.length,''],['com','Com indicação',n('com'),'tinha'],['misto','Divergem',n('misto'),'misto'],['nao','Sem vacina',n('nao'),'nao'],['sem','A consultar',n('sem'),'sem']].map(([k,t,q,c])=>`<button data-f="${k}" aria-pressed="${filtro==k}">${c?`<i class="p ${c}"></i>`:''}${t} ${q}</button>`).join('');
+  v=v.filter(u=>!filtro||grupo(u)==filtro);
+  const ord={sim:0,tinha:1,misto:2,sem:3,nao:4};
+  v.forEach(u=>u.d=ref&&u.lat?km(ref,u):null);
+  v.sort((a,b)=>ref?(a.d??1e9)-(b.d??1e9):ord[estado(a)]-ord[estado(b)]||a.nome.localeCompare(b.nome));
+  $('conta').textContent=v.length+(v.length==1?' local':' locais')+(ref?', do mais perto ao mais longe em linha reta':'');
+  $('lista').innerHTML=v.map(u=>{const e=estado(u);return`<article class="u ${sel==u.id?'on':''}" id="u-${esc(u.id)}"><h2>${esc(u.nome)}</h2><div class="st ${e}"><i class="p ${e}"></i>${F[e]}</div>${detalhe(u)}<div>${esc(u.endereco)}${u.bairro?', '+esc(u.bairro):''}${u.d!=null?` · ${u.d.toFixed(1).replace('.',',')} km`:''}</div>${u.aproximado?'<small>Ponto aproximado no mapa. Siga pelo endereço.</small>':''}<div class="ac"><a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(u.endereco.replace(/ \(.*/,'')+', São Paulo, SP')}">Como chegar</a>${u.telefone?`<a href="tel:+55${u.telefone.replace(/\D/g,'')}">${esc(u.telefone)}</a>`:''}${u.lat?`<button data-v="${esc(u.id)}">Ver no mapa</button>`:''}</div></article>`}).join('')||'<p>Escolha outro filtro para ver mais locais.</p>';
+  if(map)for(const u of U)if(pins[u.id]){const m=pins[u.id],on=v.includes(u);on?m.addTo(map):m.remove();if(on)m.setIcon(icone(u)).setZIndexOffset(sel==u.id?999:grupo(u)=='com'?500:0)}
+}
+const abre=(id,rola)=>{sel=id;lista();const m=pins[id];if(m){map.setView(m.getLatLng(),Math.max(map.getZoom(),13),{animate:false});m.openPopup()}if(rola&&innerWidth>860)$('u-'+id)?.scrollIntoView({block:'center'});if(!rola&&innerWidth<=860)$('map').scrollIntoView()};
+async function status(){try{conf=await(await fetch('dados/status.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){return}
+  U=U.filter(u=>!u.extra).concat((conf.extras||[]).map(x=>({...x,extra:1})));U.forEach(u=>u.s=u.extra?u.status:conf.unidades?.[u.id]);
+  $('aviso').textContent=conf.coletado_em?`Situação lida em ${quando(conf.coletado_em)}, no painel da prefeitura e em relatos de visitantes. Ligue antes de ir: a dose pode acabar em minutos.`:'Ligue antes de ir para confirmar a dose.';lista()}
+(async()=>{
+  const j=f=>fetch('dados/'+f).then(r=>r.json());
+  try{let ds;[U,ds]=await Promise.all([j('locais.json'),j('distritos.json')]);
+  D=ds.map(d=>{let a=0,x=0,y=0;const p=d.r.reduce((m,r)=>r.length>m.length?r:m);for(let i=0;i<p.length-1;i++){const c=p[i][0]*p[i+1][1]-p[i+1][0]*p[i][1];a+=c;x+=(p[i][0]+p[i+1][0])*c;y+=(p[i][1]+p[i+1][1])*c}return{n:d.n,lon:x/(3*a),lat:y/(3*a)}});
+  D.map((d,i)=>[d.n,i]).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([n,i])=>$('distrito').add(new Option(n,i)));
+  if(window.L){
+    map=L.map('map',{scrollWheelZoom:innerWidth>860,zoomSnap:.25,attributionControl:true});map.attributionControl.setPrefix('Leaflet');
+    const css=getComputedStyle(document.documentElement);
+    const dist=L.geoJSON({type:'FeatureCollection',features:ds.map(d=>({type:'Feature',properties:{n:d.n},geometry:{type:'MultiPolygon',coordinates:d.r.map(r=>[r])}}))},{style:{color:'var(--bg)',weight:1.5,fillColor:'var(--land)',fillOpacity:1},onEachFeature:(f,l)=>l.bindTooltip(esc(f.properties.n),{sticky:true})}).addTo(map);
+    // Ruas do OpenStreetMap: aparecem quando o site está hospedado fora do Claude.
+    const ruas=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+    ruas.once('tileload',()=>dist.setStyle({fillOpacity:0,color:'#c4161c',weight:.6}));if(/^https?:$/.test(location.protocol)&&!/claude/.test(location.hostname))ruas.addTo(map);
+    for(const u of U)pins[u.id]=L.marker([u.lat,u.lon],{icon:icone(u),title:u.nome,alt:u.nome}).bindPopup(`<b>${esc(u.nome)}</b><br>${esc(u.endereco)}`).on('click',()=>{sel=u.id;lista();if(innerWidth>860)$('u-'+u.id)?.scrollIntoView({block:'center'})});
+    map.fitBounds(U.map(u=>[u.lat,u.lon]),{padding:[36,36]});
+  }
+  lista();await status();setInterval(status,3e5)}catch(e){$('aviso').textContent='Os dados estão indisponíveis agora. Consulte o De Olho na Fila ou ligue 156.'}
+})();
+$('distrito').onchange=()=>{const r=D[$('distrito').value];lista();if(r&&map)map.setView([r.lat,r.lon],12.5,{animate:false})};
+$('regiao').onchange=lista;
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b){filtro=b.dataset.f;lista();$('chips').querySelector(`[data-f="${filtro}"]`).focus()}};
+$('lista').onclick=e=>{const b=e.target.closest('[data-v]');if(b)abre(b.dataset.v)};
+}</script></body></html>

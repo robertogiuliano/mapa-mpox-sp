@@ -1,0 +1,302 @@
+{
+ "coletado_em": "2026-12-23T10:13:00-03:00",
+ "unidades": {
+  "sae-cidade-dutra": {
+   "relato": {
+    "estado": "tinha",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "linhas": [
+     "Não disseram para quem, 23/12, 9h",
+     "HIV, 22/12, tarde",
+     "PrEP, 22/12, 13h",
+     "Contato, 22/12, meio-dia"
+    ]
+   },
+   "prefeitura": {
+    "vacina": true,
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "via": "Tem vacina aí?",
+    "atrasada": true
+   }
+  },
+  "sae-mboi-mirim": {
+   "relato": {
+    "estado": "tinha",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "linhas": [
+     "PrEP, 23/12, 8h",
+     "Contato, 23/12, 7h",
+     "HIV, 22/12, tarde",
+     "Não disseram para quem, 22/12, 14h"
+    ]
+   },
+   "prefeitura": {
+    "vacina": true,
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "via": "Tem vacina aí?",
+    "atrasada": true
+   }
+  },
+  "sae-betinho": {
+   "relato": {
+    "estado": "tinha",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "linhas": [
+     "Não disseram para quem, 23/12, 7h",
+     "PrEP, 22/12, 17h"
+    ]
+   },
+   "prefeitura": {
+    "vacina": true,
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "via": "Tem vacina aí?",
+    "atrasada": true
+   }
+  },
+  "sae-santo-amaro": {
+   "relato": {
+    "estado": "misto",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "linhas": [
+     "HIV: tinha, 23/12 de manhã",
+     "Não disseram para quem: não tinha, 23/12 8h"
+    ]
+   },
+   "prefeitura": {
+    "vacina": false,
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "via": "Tem vacina aí?"
+   }
+  },
+  "sae-nossa-senhora-do-o": {
+   "relato": {
+    "estado": "misto",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "linhas": [
+     "HIV: tinha, 23/12 de manhã",
+     "Não disseram para quem: não tinha, 23/12 9h",
+     "Não disseram para quem: tinha, 23/12 9h"
+    ]
+   },
+   "prefeitura": {
+    "vacina": true,
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "via": "Tem vacina aí?",
+    "atrasada": true
+   }
+  },
+  "sae-jabaquara": {
+   "relato": {
+    "estado": "misto",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "linhas": [
+     "HIV: tinha, 23/12 de manhã",
+     "Não disseram para quem: não tinha, 23/12 9h",
+     "PrEP: tinha, 23/12 9h"
+    ]
+   }
+  },
+  "sae-ipiranga": {
+   "relato": {
+    "estado": "misto",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "linhas": [
+     "HIV: tinha, 23/12 de manhã",
+     "PrEP: tinha, 23/12 9h",
+     "Não disseram para quem: não tinha, 23/12 8h",
+     "Contato: tinha, 23/12 8h"
+    ]
+   },
+   "prefeitura": {
+    "vacina": true,
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "via": "Tem vacina aí?",
+    "atrasada": true
+   }
+  },
+  "crie-emilio-ribas": {
+   "relato": {
+    "estado": "misto",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "linhas": [
+     "HIV: tinha, 23/12 de manhã",
+     "PrEP: tinha, 23/12 9h",
+     "PrEP: não tinha, 23/12 8h"
+    ]
+   }
+  },
+  "sae-campos-eliseos": {
+   "relato": {
+    "estado": "misto",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "linhas": [
+     "Não disseram para quem: não tinha, 23/12 8h",
+     "PrEP: tinha, 23/12 8h"
+    ]
+   },
+   "prefeitura": {
+    "vacina": true,
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "via": "Tem vacina aí?"
+   }
+  },
+  "sae-lapa": {
+   "relato": {
+    "estado": "misto",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "linhas": [
+     "Não disseram para quem: tinha, 23/12 8h",
+     "Não disseram para quem: não tinha, 23/12 7h",
+     "PrEP: tinha, 23/12 7h"
+    ]
+   },
+   "prefeitura": {
+    "vacina": false,
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "via": "Tem vacina aí?"
+   }
+  },
+  "sae-fidelis-ribeiro": {
+   "relato": {
+    "estado": "antigo",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "titulo": "Tinha 22/12",
+    "linhas": [
+     "HIV, noite",
+     "PrEP, 19h"
+    ],
+    "notas": [
+     "Contaram de 22/12: por ordem de chegada (PrEP)."
+    ]
+   },
+   "prefeitura": {
+    "vacina": false,
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "via": "Tem vacina aí?",
+    "atrasada": true
+   }
+  },
+  "crt-dst-aids": {},
+  "crie-hc": {
+   "relato": {
+    "estado": "nao",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "titulo": "Não tinha 23/12, 7h",
+    "notas": [
+     "Contaram de 17/12: por ordem de chegada (PrEP e Contato)."
+    ]
+   }
+  },
+  "sae-santana": {
+   "relato": {
+    "estado": "nao",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "titulo": "Não tinha 23/12, 8h",
+    "notas": [
+     "Contaram de 23/12: fila às 5h (PrEP e Contato)."
+    ]
+   },
+   "prefeitura": {
+    "vacina": true,
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "via": "Tem vacina aí?",
+    "atrasada": true
+   }
+  },
+  "sae-penha": {
+   "relato": {
+    "estado": "nao",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "titulo": "Não tinha 23/12, 8h",
+    "notas": [
+     "Contaram de 23/12: por ordem de chegada (PrEP)."
+    ]
+   }
+  },
+  "sae-cidade-lider": {
+   "relato": {
+    "estado": "nao",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "titulo": "Acabou 22/12, entre 10h e 13h",
+    "notas": [
+     "Contaram de 21/12: acabou às 10h (PrEP)."
+    ]
+   },
+   "prefeitura": {
+    "vacina": false,
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "via": "Tem vacina aí?",
+    "atrasada": true
+   }
+  },
+  "sae-sao-mateus": {
+   "relato": {
+    "estado": "nao",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "titulo": "Acabou 22/12, entre 10h e 15h"
+   },
+   "prefeitura": {
+    "vacina": false,
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "via": "Tem vacina aí?"
+   }
+  },
+  "sae-vila-prudente": {
+   "relato": {
+    "estado": "nao",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "titulo": "Não tinha 23/12, 8h",
+    "notas": [
+     "Contaram de 17/12: por ordem de chegada (PrEP e Contato)."
+    ]
+   },
+   "prefeitura": {
+    "vacina": false,
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "via": "Tem vacina aí?"
+   }
+  },
+  "sae-jardim-mitsutani": {
+   "relato": {
+    "estado": "nao",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "titulo": "Não tinha 23/12, 7h",
+    "notas": [
+     "Contaram de 22/12: por ordem de chegada."
+    ]
+   },
+   "prefeitura": {
+    "vacina": false,
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "via": "Tem vacina aí?"
+   }
+  },
+  "sae-butanta": {
+   "relato": {
+    "estado": "nao",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "titulo": "Não tinha 22/12, 17h",
+    "notas": [
+     "Contaram de 22/12: por ordem de chegada (PrEP e Contato)."
+    ]
+   },
+   "prefeitura": {
+    "vacina": true,
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "via": "Tem vacina aí?",
+    "atrasada": true
+   }
+  },
+  "crie-unifesp": {
+   "relato": {
+    "estado": "nao",
+    "lido_em": "2026-12-23T10:13:00-03:00",
+    "titulo": "Não aplicam",
+    "notas": [
+     "Relato. Disseram no local: chega vacina segunda, 04/01. Pode mudar."
+    ]
+   }
+  }
+ },
+ "extras": []
+}

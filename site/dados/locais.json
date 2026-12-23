@@ -1,0 +1,282 @@
+[
+ {
+  "id": "sae-cidade-lider",
+  "nome": "SAE Cidade Líder II",
+  "endereco": "R. Médio Iguaçu, 86",
+  "bairro": "Cidade Líder",
+  "regiao": "Leste",
+  "lat": -23.5541006,
+  "lon": -46.4712031,
+  "chaves": [
+   "CIDADE LIDER"
+  ],
+  "telefone": "(11) 5237-8892"
+ },
+ {
+  "id": "sae-fidelis-ribeiro",
+  "nome": "SAE Fidelis Ribeiro",
+  "endereco": "R. Peixoto, 100",
+  "bairro": "Ponte Rasa",
+  "regiao": "Leste",
+  "lat": -23.5118421,
+  "lon": -46.5055772,
+  "chaves": [
+   "FIDELIS RIBEIRO"
+  ],
+  "telefone": "(11) 5237-8932"
+ },
+ {
+  "id": "sae-sao-mateus",
+  "nome": "SAE São Mateus",
+  "endereco": "Av. Mateo Bei, 838",
+  "bairro": "São Mateus",
+  "regiao": "Leste",
+  "lat": -23.5905842,
+  "lon": -46.4898694,
+  "chaves": [
+   "SAO MATEUS"
+  ],
+  "telefone": "(11) 5237-8915"
+ },
+ {
+  "id": "sae-nossa-senhora-do-o",
+  "nome": "SAE Nossa Senhora do Ó",
+  "endereco": "Av. Itaberaba, 1377",
+  "bairro": "Freguesia do Ó",
+  "regiao": "Norte",
+  "lat": -23.4900691,
+  "lon": -46.6946112,
+  "chaves": [
+   "NOSSA SENHORA DO O"
+  ],
+  "telefone": "(11) 5237-6015"
+ },
+ {
+  "id": "sae-santana",
+  "nome": "SAE Santana (Marcos Lutemberg)",
+  "endereco": "R. Dr. Luís Lustosa da Silva, 339",
+  "bairro": "Mandaqui",
+  "regiao": "Norte",
+  "lat": -23.4865627,
+  "lon": -46.6295452,
+  "chaves": [
+   "SANTANA"
+  ],
+  "telefone": "(11) 5237-7566"
+ },
+ {
+  "id": "sae-campos-eliseos",
+  "nome": "SAE Campos Elíseos",
+  "endereco": "Al. Cleveland, 374",
+  "bairro": "Campos Elíseos",
+  "regiao": "Norte",
+  "lat": -23.5318934,
+  "lon": -46.641887,
+  "chaves": [
+   "CAMPOS ELISEOS",
+   "CAMPOS ELISIOS"
+  ],
+  "telefone": "(11) 5237-7551"
+ },
+ {
+  "id": "sae-lapa",
+  "nome": "SAE Lapa (Paulo César Bonfim)",
+  "endereco": "R. Tomé de Souza, 30",
+  "bairro": "Lapa",
+  "regiao": "Oeste",
+  "lat": -23.5252138,
+  "lon": -46.7069494,
+  "chaves": [
+   "LAPA"
+  ],
+  "telefone": "(11) 3832-8618"
+ },
+ {
+  "id": "sae-butanta",
+  "nome": "SAE Butantã",
+  "endereco": "R. Dr. Bernardo Guertzenstein, 45",
+  "bairro": "Rio Pequeno",
+  "regiao": "Oeste",
+  "lat": -23.5727178,
+  "lon": -46.7611649,
+  "chaves": [
+   "BUTANTA"
+  ],
+  "telefone": "(11) 5239-0228"
+ },
+ {
+  "id": "crie-emilio-ribas",
+  "nome": "CRIE Instituto de Infectologia Emílio Ribas",
+  "endereco": "Av. Dr. Arnaldo, 165",
+  "bairro": "Cerqueira César",
+  "regiao": "Oeste",
+  "lat": -23.5558223,
+  "lon": -46.6675471,
+  "chaves": [
+   "EMILIO RIBAS"
+  ],
+  "telefone": "(11) 3896-1366"
+ },
+ {
+  "id": "crie-hc",
+  "nome": "CRIE Hospital das Clínicas da FMUSP",
+  "endereco": "Av. Dr. Enéas de Carvalho Aguiar, 155 (Prédio dos Ambulatórios)",
+  "bairro": "Cerqueira César",
+  "regiao": "Oeste",
+  "lat": -23.557,
+  "lon": -46.66914,
+  "chaves": [
+   "HOSPITAL DAS CLINICAS"
+  ],
+  "aproximado": true,
+  "telefone": "(11) 2661-6392"
+ },
+ {
+  "id": "sae-jardim-mitsutani",
+  "nome": "SAE Jardim Mitsutani",
+  "endereco": "R. Vittorio Emanuele Rossi, 97",
+  "bairro": "Jardim Bom Refúgio",
+  "regiao": "Sul",
+  "lat": -23.6327996,
+  "lon": -46.7756889,
+  "chaves": [
+   "MITSUTANI"
+  ],
+  "telefone": "(11) 5237-5645"
+ },
+ {
+  "id": "sae-cidade-dutra",
+  "nome": "SAE Cidade Dutra",
+  "endereco": "R. Cristina Vasconcelos Ceccato, 109",
+  "bairro": "Cidade Dutra",
+  "regiao": "Sul",
+  "lat": -23.7100884,
+  "lon": -46.7046688,
+  "chaves": [
+   "CIDADE DUTRA"
+  ],
+  "telefone": "(11) 5237-7515"
+ },
+ {
+  "id": "sae-mboi-mirim",
+  "nome": "SAE M'Boi Mirim",
+  "endereco": "R. Deocleciano de Oliveira Filho, 641",
+  "bairro": "Parque Santo Antônio",
+  "regiao": "Sul",
+  "lat": -23.669509,
+  "lon": -46.7562872,
+  "chaves": [
+   "BOI MIRIM"
+  ],
+  "telefone": "(11) 5108-7311"
+ },
+ {
+  "id": "sae-santo-amaro",
+  "nome": "SAE Santo Amaro (Dra. Denize Dornelas de Oliveira)",
+  "endereco": "R. Padre José de Anchieta, 640",
+  "bairro": "Santo Amaro",
+  "regiao": "Sul",
+  "lat": -23.6494524,
+  "lon": -46.7030213,
+  "chaves": [
+   "SANTO AMARO"
+  ],
+  "telefone": "(11) 5283-8330"
+ },
+ {
+  "id": "sae-ipiranga",
+  "nome": "SAE Ipiranga (Dr. José Francisco de Araújo)",
+  "endereco": "R. Gonçalves Ledo, 606",
+  "bairro": "Ipiranga",
+  "regiao": "Sudeste",
+  "lat": -23.5970589,
+  "lon": -46.5997992,
+  "chaves": [
+   "IPIRANGA"
+  ],
+  "telefone": "(11) 5237-8860"
+ },
+ {
+  "id": "sae-penha",
+  "nome": "SAE Penha",
+  "endereco": "Pça. Nossa Senhora da Penha, 55",
+  "bairro": "Penha",
+  "regiao": "Sudeste",
+  "lat": -23.5265499,
+  "lon": -46.5503821,
+  "chaves": [
+   "PENHA"
+  ],
+  "telefone": "(11) 5237-8881"
+ },
+ {
+  "id": "sae-betinho",
+  "nome": "SAE Herbert de Souza (Betinho)",
+  "endereco": "Av. Arquiteto Vilanova Artigas, 515",
+  "bairro": "Sapopemba",
+  "regiao": "Sudeste",
+  "lat": -23.6098641,
+  "lon": -46.5019434,
+  "chaves": [
+   "BETINHO",
+   "HERBERT DE SOUZA",
+   "SAPOPEMBA"
+  ],
+  "telefone": "(11) 5237-5990"
+ },
+ {
+  "id": "sae-vila-prudente",
+  "nome": "SAE Vila Prudente (Shirlei Mariotti Gomes Coelho)",
+  "endereco": "Pça. Centenário de Vila Prudente, 108",
+  "bairro": "Vila Prudente",
+  "regiao": "Sudeste",
+  "lat": -23.5823404,
+  "lon": -46.5826663,
+  "chaves": [
+   "VILA PRUDENTE"
+  ],
+  "telefone": "(11) 5237-8480"
+ },
+ {
+  "id": "sae-jabaquara",
+  "nome": "SAE Jabaquara",
+  "endereco": "R. dos Comerciários, 236",
+  "bairro": "Cidade Vargas",
+  "regiao": "Sudeste",
+  "lat": -23.6479883,
+  "lon": -46.6383642,
+  "chaves": [
+   "JABAQUARA"
+  ],
+  "telefone": "(11) 5237-8845"
+ },
+ {
+  "id": "crt-dst-aids",
+  "nome": "CRT DST/Aids São Paulo",
+  "endereco": "R. Santa Cruz, 81",
+  "bairro": "Vila Mariana",
+  "regiao": "Sudeste",
+  "lat": -23.5985,
+  "lon": -46.6362,
+  "chaves": [
+   "CRT "
+  ],
+  "aproximado": true,
+  "telefone": "(11) 5087-9911"
+ },
+ {
+  "id": "crie-unifesp",
+  "nome": "CRIE Unifesp",
+  "endereco": "R. Borges Lagoa, 770",
+  "bairro": "Vila Clementino",
+  "regiao": "Sudeste",
+  "lat": -23.59692,
+  "lon": -46.645,
+  "chaves": [
+   "UNIFESP",
+   "UNIVERSIDADE FEDERAL"
+  ],
+  "aproximado": true,
+  "telefone": "(11) 5576-4993"
+ }
+]
