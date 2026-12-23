@@ -1,27 +1,16 @@
 from playwright.sync_api import sync_playwright
-import re
-U="https://deolhonafila.prefeitura.sp.gov.br/"
+import re,time,socket,subprocess
+U="https://deolhonafila.prefeitura.sp.gov.br/"; H="deolhonafila-api.smsprefeiturasp.com.br"
+print("DNS",socket.getaddrinfo(H,443)[0][4])
+print("CURL",subprocess.run(["curl","-sS","-m","40","-o","/dev/null","-w","%{http_code} conn=%{time_connect} tls=%{time_appconnect} total=%{time_total}","https://"+H+"/api"],capture_output=True,text=True))
 with sync_playwright() as p:
-    b=p.chromium.launch(); g=b.new_page(locale="pt-BR",timezone_id="America/Sao_Paulo")
-    js=[]
-    def resp(r):
-        t=r.request.resource_type
-        if t in("image","font","stylesheet"): return
-        print("RESP",r.status,t,r.request.method,r.url[:200],{k:v for k,v in r.headers.items() if k in("content-type","access-control-allow-origin","server","cf-ray","x-cache")})
-        if t in("xhr","fetch"):
-            try: print("   CORPO",r.text()[:1500])
-            except Exception as e: print("   sem corpo",e)
-            print("   ENVIO",(r.request.post_data or "")[:300])
-        if t=="script": js.append(r)
-    g.on("response",resp)
-    g.on("requestfailed",lambda r:print("FALHA",r.resource_type,r.url[:200],r.failure))
-    g.on("console",lambda m:print("CONSOLE",m.type,m.text[:400]))
-    g.on("pageerror",lambda e:print("ERRO",str(e)[:400]))
-    g.goto(U,wait_until="domcontentloaded",timeout=60000); g.wait_for_timeout(30000)
-    print("TEXTO",g.locator("body").inner_text()[:600])
-    for r in js:
-        try: t=r.text()
-        except Exception: continue
-        if "deolhonafila" in r.url:
-            for m in sorted(set(re.findall(r"""["'`](https?://[^"'`\s]{5,140}|/api/[^"'`\s]{1,100})["'`]""",t)))[:60]: print("URL no script",m)
+    b=p.chromium.launch(); g=b.new_page(locale="pt-BR",timezone_id="America/Sao_Paulo"); t0=time.time(); js=[]
+    g.on("request",lambda r:H in r.url and print("PEDE",round(time.time()-t0),r.method,r.url,{k:(v if k!="authorization" else "[presente]") for k,v in r.headers.items() if k not in("user-agent",)},(r.post_data or "")[:200]))
+    g.on("response",lambda r:(js.append(r) if r.url.endswith(".js") else None, H in r.url and print("RESP",r.status,r.url,r.headers)))
+    g.on("requestfailed",lambda r:print("FALHA",round(time.time()-t0),r.url[:200],r.failure))
+    g.goto(U,wait_until="domcontentloaded",timeout=60000); g.wait_for_timeout(150000)
+    t=js[0].text(); print("TAMANHO",len(t))
+    for pat in (r"deolhonafila-api",r"\.(?:get|post)\([\"'`]/?[A-Za-z]",r"[Mm]pox|MPOX",r"interceptors\.request",r"\.decrypt\(|publicEncrypt|createDecipher"):
+        ms=list(re.finditer(pat,t)); print("==",pat,len(ms))
+        for m in ms[:14]: print("  ..",t[max(0,m.start()-160):m.end()+260].replace("\n"," "))
     b.close()
